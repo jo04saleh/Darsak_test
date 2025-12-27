@@ -7,6 +7,7 @@ import {
   FlatList,
   ActivityIndicator,
   Platform,
+  KeyboardAvoidingView,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
@@ -299,7 +300,11 @@ export default function ChatScreen() {
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.backgroundRoot }]}>
+    <KeyboardAvoidingView
+      style={[styles.container, { backgroundColor: theme.backgroundRoot }]}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 0}
+    >
       {connectionError ? (
         <View style={styles.errorBanner}>
           <ThemedText type="small" style={{ color: theme.error }}>
@@ -320,11 +325,13 @@ export default function ChatScreen() {
         renderItem={renderMessage}
         contentContainerStyle={{
           paddingTop: headerHeight + Spacing.md,
-          paddingBottom: Spacing.lg + 70,
+          paddingBottom: Spacing.lg + 80 + tabBarHeight,
           paddingHorizontal: Spacing.md,
         }}
         showsVerticalScrollIndicator={false}
         onContentSizeChange={scrollToBottom}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="interactive"
       />
 
       <View
@@ -332,7 +339,7 @@ export default function ChatScreen() {
           styles.inputContainer,
           {
             backgroundColor: theme.backgroundRoot,
-            paddingBottom: tabBarHeight + Spacing.sm,
+            paddingBottom: insets.bottom > 0 ? insets.bottom : Spacing.md,
             borderTopColor: theme.backgroundSecondary,
           },
         ]}
@@ -371,7 +378,7 @@ export default function ChatScreen() {
           </Pressable>
         </View>
       </View>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
