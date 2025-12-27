@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { View, StyleSheet, Pressable, Dimensions } from "react-native";
+import { View, ScrollView, StyleSheet, Pressable, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useHeaderHeight } from "@react-navigation/elements";
 import { useRoute, RouteProp } from "@react-navigation/native";
@@ -25,13 +25,11 @@ import type { HomeStackParamList } from "@/navigation/HomeStackNavigator";
 
 type RouteType = RouteProp<HomeStackParamList, "Flashcards">;
 
-const { width } = Dimensions.get("window");
-const CARD_WIDTH = width - Spacing.lg * 2;
-
 export default function FlashcardsScreen() {
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
-  const { theme, isDark } = useTheme();
+  const { width, height } = useWindowDimensions();
+  const { theme } = useTheme();
   const route = useRoute<RouteType>();
 
   const [cards, setCards] = useState<Flashcard[]>([]);
@@ -41,6 +39,9 @@ export default function FlashcardsScreen() {
   const [isComplete, setIsComplete] = useState(false);
 
   const flipProgress = useSharedValue(0);
+
+  const cardWidth = width - Spacing.lg * 2;
+  const cardHeight = Math.min(height * 0.45, 320);
 
   useEffect(() => {
     const loadCards = async () => {
@@ -132,7 +133,14 @@ export default function FlashcardsScreen() {
 
   if (cards.length === 0) {
     return (
-      <View style={[styles.container, { backgroundColor: theme.backgroundRoot, paddingTop: headerHeight }]}>
+      <ScrollView
+        style={[styles.container, { backgroundColor: theme.backgroundRoot }]}
+        contentContainerStyle={{
+          flexGrow: 1,
+          paddingTop: headerHeight + Spacing.lg,
+          paddingBottom: insets.bottom + Spacing.xl,
+        }}
+      >
         <View style={styles.emptyState}>
           <Feather name="layers" size={64} color={theme.textSecondary} />
           <ThemedText type="h3" style={styles.emptyTitle}>No Flashcards</ThemedText>
@@ -140,13 +148,21 @@ export default function FlashcardsScreen() {
             No flashcards available for this chapter yet.
           </ThemedText>
         </View>
-      </View>
+      </ScrollView>
     );
   }
 
   if (isComplete) {
     return (
-      <View style={[styles.container, { backgroundColor: theme.backgroundRoot, paddingTop: headerHeight }]}>
+      <ScrollView
+        style={[styles.container, { backgroundColor: theme.backgroundRoot }]}
+        contentContainerStyle={{
+          flexGrow: 1,
+          paddingTop: headerHeight + Spacing.lg,
+          paddingBottom: insets.bottom + Spacing.xl,
+          paddingHorizontal: Spacing.lg,
+        }}
+      >
         <View style={styles.completeState}>
           <View style={[styles.completeIcon, { backgroundColor: theme.accent + "15" }]}>
             <Feather name="check-circle" size={64} color={theme.accent} />
@@ -167,12 +183,21 @@ export default function FlashcardsScreen() {
             Review Again
           </Button>
         </View>
-      </View>
+      </ScrollView>
     );
   }
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.backgroundRoot, paddingTop: headerHeight }]}>
+    <View
+      style={[
+        styles.container,
+        {
+          backgroundColor: theme.backgroundRoot,
+          paddingTop: headerHeight + Spacing.md,
+          paddingBottom: insets.bottom + Spacing.lg,
+        },
+      ]}
+    >
       <View style={styles.progress}>
         <ThemedText type="body" style={{ color: theme.textSecondary }}>
           Card {currentIndex + 1} of {cards.length}
@@ -194,7 +219,7 @@ export default function FlashcardsScreen() {
         <Animated.View
           style={[
             styles.card,
-            { backgroundColor: theme.backgroundDefault },
+            { backgroundColor: theme.backgroundDefault, width: cardWidth, height: cardHeight },
             frontStyle,
           ]}
         >
@@ -213,7 +238,7 @@ export default function FlashcardsScreen() {
           style={[
             styles.card,
             styles.cardBack,
-            { backgroundColor: theme.primary },
+            { backgroundColor: theme.primary, width: cardWidth, height: cardHeight },
             backStyle,
           ]}
         >
@@ -229,7 +254,7 @@ export default function FlashcardsScreen() {
         </Animated.View>
       </Pressable>
 
-      <View style={[styles.actions, { paddingBottom: insets.bottom + Spacing.lg }]}>
+      <View style={styles.actions}>
         <Pressable
           style={({ pressed }) => [
             styles.actionButton,
@@ -266,7 +291,6 @@ const styles = StyleSheet.create({
   },
   progress: {
     paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.lg,
   },
   progressBar: {
     height: 6,
@@ -285,8 +309,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.lg,
   },
   card: {
-    width: CARD_WIDTH,
-    minHeight: 280,
     borderRadius: BorderRadius.xl,
     padding: Spacing.xl,
     alignItems: "center",
@@ -298,17 +320,17 @@ const styles = StyleSheet.create({
   },
   cardText: {
     textAlign: "center",
-    marginVertical: Spacing.xl,
+    marginVertical: Spacing.lg,
   },
   actions: {
     flexDirection: "row",
     justifyContent: "center",
     gap: Spacing["3xl"],
-    paddingTop: Spacing.lg,
+    paddingTop: Spacing.md,
   },
   actionButton: {
-    width: 100,
-    height: 100,
+    width: 90,
+    height: 90,
     borderRadius: BorderRadius.xl,
     alignItems: "center",
     justifyContent: "center",
@@ -327,7 +349,6 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: Spacing.xl,
   },
   completeIcon: {
     width: 120,

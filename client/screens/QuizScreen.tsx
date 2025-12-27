@@ -97,7 +97,14 @@ export default function QuizScreen() {
 
   if (questions.length === 0) {
     return (
-      <View style={[styles.container, { backgroundColor: theme.backgroundRoot, paddingTop: headerHeight }]}>
+      <ScrollView
+        style={[styles.container, { backgroundColor: theme.backgroundRoot }]}
+        contentContainerStyle={{
+          flexGrow: 1,
+          paddingTop: headerHeight + Spacing.lg,
+          paddingBottom: insets.bottom + Spacing.xl,
+        }}
+      >
         <View style={styles.emptyState}>
           <Feather name="help-circle" size={64} color={theme.textSecondary} />
           <ThemedText type="h3" style={styles.emptyTitle}>No Quiz</ThemedText>
@@ -105,7 +112,7 @@ export default function QuizScreen() {
             No quiz questions available for this chapter yet.
           </ThemedText>
         </View>
-      </View>
+      </ScrollView>
     );
   }
 
@@ -114,7 +121,15 @@ export default function QuizScreen() {
     const isGood = percentage >= 70;
 
     return (
-      <View style={[styles.container, { backgroundColor: theme.backgroundRoot, paddingTop: headerHeight }]}>
+      <ScrollView
+        style={[styles.container, { backgroundColor: theme.backgroundRoot }]}
+        contentContainerStyle={{
+          flexGrow: 1,
+          paddingTop: headerHeight + Spacing.lg,
+          paddingBottom: insets.bottom + Spacing.xl,
+          paddingHorizontal: Spacing.lg,
+        }}
+      >
         <View style={styles.resultContainer}>
           <View
             style={[
@@ -157,7 +172,7 @@ export default function QuizScreen() {
             </Pressable>
           </View>
         </View>
-      </View>
+      </ScrollView>
     );
   }
 
@@ -168,9 +183,10 @@ export default function QuizScreen() {
       <ScrollView
         contentContainerStyle={{
           paddingTop: headerHeight + Spacing.lg,
-          paddingBottom: Spacing.xl,
+          paddingBottom: Spacing.xl + 80,
           paddingHorizontal: Spacing.lg,
         }}
+        scrollIndicatorInsets={{ bottom: insets.bottom }}
       >
         <View style={styles.progressSection}>
           <ThemedText type="body" style={{ color: theme.textSecondary }}>
@@ -341,6 +357,10 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   footer: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
     paddingHorizontal: Spacing.lg,
     paddingTop: Spacing.md,
     borderTopWidth: 1,
@@ -376,7 +396,6 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: Spacing.xl,
   },
   resultIcon: {
     width: 120,
