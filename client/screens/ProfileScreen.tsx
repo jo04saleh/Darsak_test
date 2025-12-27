@@ -30,6 +30,7 @@ export default function ProfileScreen() {
   const [totalQuizzes, setTotalQuizzes] = useState(0);
   const [notificationsEnabled, setNotificationsEnabled] = useState(false);
   const [showUniversityModal, setShowUniversityModal] = useState(false);
+  const [showAppearanceModal, setShowAppearanceModal] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -115,21 +116,10 @@ export default function ProfileScreen() {
       Haptics.selectionAsync();
     }
     setNotificationsEnabled(value);
-    Alert.alert(
-      value ? "Notifications Enabled" : "Notifications Disabled",
-      value 
-        ? "You will receive reminders for your study sessions and exams." 
-        : "You will no longer receive notifications.",
-      [{ text: "OK" }]
-    );
   };
 
   const handleAppearancePress = () => {
-    Alert.alert(
-      "Appearance",
-      "The app automatically follows your device's theme settings. Change your device theme to switch between light and dark mode.",
-      [{ text: "OK" }]
-    );
+    setShowAppearanceModal(true);
   };
 
   const university = profile?.universityId ? getUniversity(profile.universityId) : null;
@@ -340,6 +330,31 @@ export default function ProfileScreen() {
           </View>
         </View>
       </Modal>
+
+      <Modal
+        visible={showAppearanceModal}
+        animationType="fade"
+        transparent={true}
+        onRequestClose={() => setShowAppearanceModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.alertContent, { backgroundColor: theme.backgroundDefault }]}>
+            <View style={[styles.alertIconContainer, { backgroundColor: theme.accent + "20" }]}>
+              <Feather name={isDark ? "moon" : "sun"} size={32} color={theme.accent} />
+            </View>
+            <ThemedText type="h3" style={styles.alertTitle}>Appearance</ThemedText>
+            <ThemedText type="body" style={[styles.alertMessage, { color: theme.textSecondary }]}>
+              The app automatically follows your device's theme settings. Change your device theme to switch between light and dark mode.
+            </ThemedText>
+            <Pressable
+              style={[styles.alertButton, { backgroundColor: theme.primary }]}
+              onPress={() => setShowAppearanceModal(false)}
+            >
+              <ThemedText type="body" style={{ color: "#fff", fontWeight: "600" }}>OK</ThemedText>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
     </KeyboardAwareScrollViewCompat>
   );
 }
@@ -461,5 +476,33 @@ const styles = StyleSheet.create({
     borderRadius: BorderRadius.sm,
     alignItems: "center",
     justifyContent: "center",
+  },
+  alertContent: {
+    margin: Spacing.xl,
+    padding: Spacing.xl,
+    borderRadius: BorderRadius.lg,
+    alignItems: "center",
+  },
+  alertIconContainer: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: Spacing.lg,
+  },
+  alertTitle: {
+    marginBottom: Spacing.sm,
+    textAlign: "center",
+  },
+  alertMessage: {
+    textAlign: "center",
+    marginBottom: Spacing.xl,
+    lineHeight: 22,
+  },
+  alertButton: {
+    paddingHorizontal: Spacing.xl * 2,
+    paddingVertical: Spacing.md,
+    borderRadius: BorderRadius.md,
   },
 });
