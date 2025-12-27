@@ -35,7 +35,7 @@ function setupCors(app: express.Application) {
         "Access-Control-Allow-Methods",
         "GET, POST, PUT, DELETE, OPTIONS",
       );
-      res.header("Access-Control-Allow-Headers", "Content-Type");
+      res.header("Access-Control-Allow-Headers", "Content-Type, Authorization");
       res.header("Access-Control-Allow-Credentials", "true");
     }
 
@@ -195,6 +195,16 @@ function configureExpoAndLanding(app: express.Application) {
 
   app.use("/assets", express.static(path.resolve(process.cwd(), "assets")));
   app.use(express.static(path.resolve(process.cwd(), "static-build")));
+
+  // Serve admin panel
+  const adminTemplatePath = path.resolve(process.cwd(), "server", "templates", "admin.html");
+  app.get("/admin", (req, res) => {
+    if (fs.existsSync(adminTemplatePath)) {
+      res.sendFile(adminTemplatePath);
+    } else {
+      res.status(404).send("Admin panel not found");
+    }
+  });
 
   log("Expo routing: Checking expo-platform header on / and /manifest");
 }

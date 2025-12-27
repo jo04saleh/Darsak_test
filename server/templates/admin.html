@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Darsak Admin - لوحة التحكم</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/sortablejs@1.15.0/Sortable.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap');
+    body { font-family: 'Cairo', sans-serif; }
+    .sortable-ghost { opacity: 0.4; }
+    .sidebar-item.active { background: linear-gradient(135deg, #4A90E2, #8B7FD8); color: white; }
+  </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+  <div id="app">
+    <!-- Login Screen -->
+    <div id="loginScreen" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-500 to-purple-600">
+      <div class="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md">
+        <h1 class="text-3xl font-bold text-center mb-2 text-gray-800">دارسك</h1>
+        <p class="text-gray-500 text-center mb-8">لوحة تحكم المشرفين</p>
+        <div id="loginError" class="hidden bg-red-100 text-red-600 p-3 rounded-lg mb-4"></div>
+        <div class="space-y-4">
+          <input type="email" id="loginEmail" placeholder="البريد الإلكتروني" class="w-full p-4 border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent" />
+          <input type="password" id="loginPassword" placeholder="كلمة المرور" class="w-full p-4 border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent" />
+          <button onclick="login()" class="w-full bg-gradient-to-r from-blue-500 to-purple-600 text-white p-4 rounded-xl font-semibold hover:opacity-90 transition">
+            تسجيل الدخول
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dashboard -->
+    <div id="dashboard" class="hidden">
+      <div class="flex">
+        <!-- Sidebar -->
+        <aside class="w-64 bg-white h-screen fixed shadow-lg overflow-y-auto">
+          <div class="p-6 border-b">
+            <h1 class="text-2xl font-bold text-blue-600">دارسك</h1>
+            <p class="text-gray-500 text-sm">لوحة التحكم</p>
+          </div>
+          <nav class="p-4">
+            <div class="space-y-2">
+              <button onclick="showSection('stats')" class="sidebar-item active w-full text-right p-3 rounded-lg hover:bg-gray-100 flex items-center gap-3" data-section="stats">
+                <span>لوحة المعلومات</span>
+              </button>
+              <button onclick="showSection('universities')" class="sidebar-item w-full text-right p-3 rounded-lg hover:bg-gray-100 flex items-center gap-3" data-section="universities">
+                <span>الجامعات</span>
+              </button>
+              <button onclick="showSection('faculties')" class="sidebar-item w-full text-right p-3 rounded-lg hover:bg-gray-100 flex items-center gap-3" data-section="faculties">
+                <span>الكليات</span>
+              </button>
+              <button onclick="showSection('majors')" class="sidebar-item w-full text-right p-3 rounded-lg hover:bg-gray-100 flex items-center gap-3" data-section="majors">
+                <span>التخصصات</span>
+              </button>
+              <button onclick="showSection('courses')" class="sidebar-item w-full text-right p-3 rounded-lg hover:bg-gray-100 flex items-center gap-3" data-section="courses">
+                <span>المساقات</span>
+              </button>
+              <button onclick="showSection('chapters')" class="sidebar-item w-full text-right p-3 rounded-lg hover:bg-gray-100 flex items-center gap-3" data-section="chapters">
+                <span>الشابترات</span>
+              </button>
+              <button onclick="showSection('flashcards')" class="sidebar-item w-full text-right p-3 rounded-lg hover:bg-gray-100 flex items-center gap-3" data-section="flashcards">
+                <span>البطاقات التعليمية</span>
+              </button>
+              <button onclick="showSection('quizzes')" class="sidebar-item w-full text-right p-3 rounded-lg hover:bg-gray-100 flex items-center gap-3" data-section="quizzes">
+                <span>الاختبارات</span>
+              </button>
+              <button onclick="showSection('users')" class="sidebar-item w-full text-right p-3 rounded-lg hover:bg-gray-100 flex items-center gap-3" data-section="users">
+                <span>المستخدمون</span>
+              </button>
+            </div>
+          </nav>
+          <div class="absolute bottom-0 left-0 right-0 p-4 border-t bg-white">
+            <button onclick="logout()" class="w-full p-3 text-red-500 hover:bg-red-50 rounded-lg">
+              تسجيل الخروج
+            </button>
+          </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="mr-64 flex-1 p-8">
+          <!-- Stats Section -->
+          <section id="section-stats">
+            <h2 class="text-2xl font-bold mb-6">لوحة المعلومات</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="statsGrid">
+              <!-- Stats will be loaded here -->
+            </div>
+          </section>
+
+          <!-- Universities Section -->
+          <section id="section-universities" class="hidden">
+            <div class="flex justify-between items-center mb-6">
+              <h2 class="text-2xl font-bold">الجامعات</h2>
+              <button onclick="showAddModal('universities')" class="bg-blue-500 text-white px-6 py-2 rounded-lg hover:bg-blue-600">
+                + إضافة جامعة
+              </button>
+            </div>
+            <div id="list-universities" class="bg-white rounded-xl shadow overflow-hidden">
+              <!-- List will be loaded here -->
+            </div>
+          </section>
+
+          <!-- Faculties Section -->
+          <section id="section-faculties" class="hidden">
+            <div class="flex justify-between items-center mb-6">
+              <h2 class="text-2xl font-bold">الكليات</h2>
+              <button onclick="showAddModal('faculties')" class="bg-blue-500 text-white px-6 py-2 rounded-lg hover:bg-blue-600">
+                + إضافة كلية
+              </button>
+            </div>
+            <div class="mb-4">
+              <select id="filter-faculties" onchange="loadFaculties()" class="p-3 border rounded-lg">
+                <option value="">كل الجامعات</option>
+              </select>
+            </div>
+            <div id="list-faculties" class="bg-white rounded-xl shadow overflow-hidden"></div>
+          </section>
+
+          <!-- Majors Section -->
+          <section id="section-majors" class="hidden">
+            <div class="flex justify-between items-center mb-6">
+              <h2 class="text-2xl font-bold">التخصصات</h2>
+              <button onclick="showAddModal('majors')" class="bg-blue-500 text-white px-6 py-2 rounded-lg hover:bg-blue-600">
+                + إضافة تخصص
+              </button>
+            </div>
+            <div class="mb-4">
+              <select id="filter-majors" onchange="loadMajors()" class="p-3 border rounded-lg">
+                <option value="">كل الكليات</option>
+              </select>
+            </div>
+            <div id="list-majors" class="bg-white rounded-xl shadow overflow-hidden"></div>
+          </section>
+
+          <!-- Courses Section -->
+          <section id="section-courses" class="hidden">
+            <div class="flex justify-between items-center mb-6">
+              <h2 class="text-2xl font-bold">المساقات</h2>
+              <button onclick="showAddModal('courses')" class="bg-blue-500 text-white px-6 py-2 rounded-lg hover:bg-blue-600">
+                + إضافة مساق
+              </button>
+            </div>
+            <div class="mb-4">
+              <select id="filter-courses" onchange="loadCourses()" class="p-3 border rounded-lg">
+                <option value="">كل التخصصات</option>
+              </select>
+            </div>
+            <div id="list-courses" class="bg-white rounded-xl shadow overflow-hidden"></div>
+          </section>
+
+          <!-- Chapters Section -->
+          <section id="section-chapters" class="hidden">
+            <div class="flex justify-between items-center mb-6">
+              <h2 class="text-2xl font-bold">الشابترات</h2>
+              <button onclick="showAddModal('chapters')" class="bg-blue-500 text-white px-6 py-2 rounded-lg hover:bg-blue-600">
+                + إضافة شابتر
+              </button>
+            </div>
+            <div class="mb-4">
+              <select id="filter-chapters" onchange="loadChapters()" class="p-3 border rounded-lg">
+                <option value="">كل المساقات</option>
+              </select>
+            </div>
+            <div id="list-chapters" class="bg-white rounded-xl shadow overflow-hidden"></div>
+          </section>
+
+          <!-- Flashcards Section -->
+          <section id="section-flashcards" class="hidden">
+            <div class="flex justify-between items-center mb-6">
+              <h2 class="text-2xl font-bold">البطاقات التعليمية</h2>
+              <button onclick="showAddModal('flashcards')" class="bg-blue-500 text-white px-6 py-2 rounded-lg hover:bg-blue-600">
+                + إضافة بطاقة
+              </button>
+            </div>
+            <div class="mb-4">
+              <select id="filter-flashcards" onchange="loadFlashcards()" class="p-3 border rounded-lg">
+                <option value="">كل الشابترات</option>
+              </select>
+            </div>
+            <div id="list-flashcards" class="bg-white rounded-xl shadow overflow-hidden"></div>
+          </section>
+
+          <!-- Quizzes Section -->
+          <section id="section-quizzes" class="hidden">
+            <div class="flex justify-between items-center mb-6">
+              <h2 class="text-2xl font-bold">الاختبارات</h2>
+              <button onclick="showAddModal('quizzes')" class="bg-blue-500 text-white px-6 py-2 rounded-lg hover:bg-blue-600">
+                + إضافة اختبار
+              </button>
+            </div>
+            <div class="mb-4">
+              <select id="filter-quizzes" onchange="loadQuizzes()" class="p-3 border rounded-lg">
+                <option value="">كل الشابترات</option>
+              </select>
+            </div>
+            <div id="list-quizzes" class="bg-white rounded-xl shadow overflow-hidden"></div>
+          </section>
+
+          <!-- Users Section -->
+          <section id="section-users" class="hidden">
+            <div class="flex justify-between items-center mb-6">
+              <h2 class="text-2xl font-bold">المستخدمون</h2>
+            </div>
+            <div id="list-users" class="bg-white rounded-xl shadow overflow-hidden"></div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <!-- Modal -->
+    <div id="modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+      <div class="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+        <div class="p-6 border-b flex justify-between items-center">
+          <h3 id="modalTitle" class="text-xl font-bold"></h3>
+          <button onclick="closeModal()" class="text-gray-400 hover:text-gray-600 text-2xl">&times;</button>
+        </div>
+        <div id="modalContent" class="p-6"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let token = localStorage.getItem('adminToken');
+    let currentUser = null;
+    let data = { universities: [], faculties: [], majors: [], courses: [], chapters: [], flashcards: [], quizzes: [], users: [] };
+
+    async function api(endpoint, options = {}) {
+      const headers = { 'Content-Type': 'application/json' };
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+      
+      const res = await fetch(`/api${endpoint}`, { ...options, headers });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({ error: 'Unknown error' }));
+        throw new Error(err.error);
+      }
+      if (res.status === 204) return null;
+      return res.json();
+    }
+
+    async function login() {
+      const email = document.getElementById('loginEmail').value;
+      const password = document.getElementById('loginPassword').value;
+      const errorEl = document.getElementById('loginError');
+      
+      try {
+        const res = await api('/auth/login', {
+          method: 'POST',
+          body: JSON.stringify({ email, password })
+        });
+        
+        if (res.user.role !== 'admin' && res.user.role !== 'super_admin') {
+          throw new Error('Access denied. Admin only.');
+        }
+        
+        token = res.token;
+        currentUser = res.user;
+        localStorage.setItem('adminToken', token);
+        showDashboard();
+      } catch (err) {
+        errorEl.textContent = err.message;
+        errorEl.classList.remove('hidden');
+      }
+    }
+
+    function logout() {
+      localStorage.removeItem('adminToken');
+      token = null;
+      currentUser = null;
+      document.getElementById('loginScreen').classList.remove('hidden');
+      document.getElementById('dashboard').classList.add('hidden');
+    }
+
+    async function checkAuth() {
+      if (!token) return;
+      try {
+        const res = await api('/auth/me');
+        if (res.user.role !== 'admin' && res.user.role !== 'super_admin') {
+          throw new Error('Not admin');
+        }
+        currentUser = res.user;
+        showDashboard();
+      } catch {
+        logout();
+      }
+    }
+
+    function showDashboard() {
+      document.getElementById('loginScreen').classList.add('hidden');
+      document.getElementById('dashboard').classList.remove('hidden');
+      loadStats();
+      loadUniversities();
+    }
+
+    function showSection(section) {
+      document.querySelectorAll('.sidebar-item').forEach(el => el.classList.remove('active'));
+      document.querySelector(`[data-section="${section}"]`).classList.add('active');
+      document.querySelectorAll('[id^="section-"]').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`section-${section}`).classList.remove('hidden');
+      
+      const loaders = {
+        stats: loadStats,
+        universities: loadUniversities,
+        faculties: () => { loadUniversitiesFilter('filter-faculties'); loadFaculties(); },
+        majors: () => { loadFacultiesFilter('filter-majors'); loadMajors(); },
+        courses: () => { loadMajorsFilter('filter-courses'); loadCourses(); },
+        chapters: () => { loadCoursesFilter('filter-chapters'); loadChapters(); },
+        flashcards: () => { loadChaptersFilter('filter-flashcards'); loadFlashcards(); },
+        quizzes: () => { loadChaptersFilter('filter-quizzes'); loadQuizzes(); },
+        users: loadUsers
+      };
+      if (loaders[section]) loaders[section]();
+    }
+
+    async function loadStats() {
+      const stats = await api('/admin/stats');
+      document.getElementById('statsGrid').innerHTML = `
+        <div class="bg-white p-6 rounded-xl shadow"><p class="text-gray-500">الجامعات</p><p class="text-3xl font-bold text-blue-600">${stats.universities || 0}</p></div>
+        <div class="bg-white p-6 rounded-xl shadow"><p class="text-gray-500">الكليات</p><p class="text-3xl font-bold text-purple-600">${stats.faculties || 0}</p></div>
+        <div class="bg-white p-6 rounded-xl shadow"><p class="text-gray-500">التخصصات</p><p class="text-3xl font-bold text-green-600">${stats.majors || 0}</p></div>
+        <div class="bg-white p-6 rounded-xl shadow"><p class="text-gray-500">المساقات</p><p class="text-3xl font-bold text-orange-600">${stats.courses || 0}</p></div>
+        <div class="bg-white p-6 rounded-xl shadow"><p class="text-gray-500">الشابترات</p><p class="text-3xl font-bold text-pink-600">${stats.chapters || 0}</p></div>
+        <div class="bg-white p-6 rounded-xl shadow"><p class="text-gray-500">المستخدمون</p><p class="text-3xl font-bold text-indigo-600">${stats.users || 0}</p></div>
+      `;
+    }
+
+    async function loadUniversities() {
+      data.universities = await api('/admin/universities');
+      renderList('universities', data.universities, item => `
+        <div class="p-4 border-b flex justify-between items-center" data-id="${item.id}">
+          <div class="flex items-center gap-3">
+            <span class="cursor-move text-gray-400">⋮⋮</span>
+            <div>
+              <p class="font-semibold">${item.nameAr}</p>
+              <p class="text-sm text-gray-500">${item.nameEn}</p>
+            </div>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="editItem('universities', ${item.id})" class="text-blue-500 hover:bg-blue-50 p-2 rounded">تعديل</button>
+            <button onclick="deleteItem('universities', ${item.id})" class="text-red-500 hover:bg-red-50 p-2 rounded">حذف</button>
+          </div>
+        </div>
+      `);
+    }
+
+    async function loadUniversitiesFilter(selectId) {
+      if (!data.universities.length) data.universities = await api('/admin/universities');
+      const select = document.getElementById(selectId);
+      select.innerHTML = '<option value="">كل الجامعات</option>' + data.universities.map(u => `<option value="${u.id}">${u.nameAr}</option>`).join('');
+    }
+
+    async function loadFaculties() {
+      const universityId = document.getElementById('filter-faculties')?.value;
+      data.faculties = await api(`/admin/faculties${universityId ? `?universityId=${universityId}` : ''}`);
+      renderList('faculties', data.faculties, item => `
+        <div class="p-4 border-b flex justify-between items-center" data-id="${item.id}">
+          <div class="flex items-center gap-3">
+            <span class="cursor-move text-gray-400">⋮⋮</span>
+            <div>
+              <p class="font-semibold">${item.nameAr}</p>
+              <p class="text-sm text-gray-500">${item.nameEn}</p>
+            </div>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="editItem('faculties', ${item.id})" class="text-blue-500 hover:bg-blue-50 p-2 rounded">تعديل</button>
+            <button onclick="deleteItem('faculties', ${item.id})" class="text-red-500 hover:bg-red-50 p-2 rounded">حذف</button>
+          </div>
+        </div>
+      `);
+    }
+
+    async function loadFacultiesFilter(selectId) {
+      if (!data.faculties.length) data.faculties = await api('/admin/faculties');
+      const select = document.getElementById(selectId);
+      select.innerHTML = '<option value="">كل الكليات</option>' + data.faculties.map(f => `<option value="${f.id}">${f.nameAr}</option>`).join('');
+    }
+
+    async function loadMajors() {
+      const facultyId = document.getElementById('filter-majors')?.value;
+      data.majors = await api(`/admin/majors${facultyId ? `?facultyId=${facultyId}` : ''}`);
+      renderList('majors', data.majors, item => `
+        <div class="p-4 border-b flex justify-between items-center" data-id="${item.id}">
+          <div class="flex items-center gap-3">
+            <span class="cursor-move text-gray-400">⋮⋮</span>
+            <div>
+              <p class="font-semibold">${item.nameAr}</p>
+              <p class="text-sm text-gray-500">${item.nameEn}</p>
+            </div>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="editItem('majors', ${item.id})" class="text-blue-500 hover:bg-blue-50 p-2 rounded">تعديل</button>
+            <button onclick="deleteItem('majors', ${item.id})" class="text-red-500 hover:bg-red-50 p-2 rounded">حذف</button>
+          </div>
+        </div>
+      `);
+    }
+
+    async function loadMajorsFilter(selectId) {
+      if (!data.majors.length) data.majors = await api('/admin/majors');
+      const select = document.getElementById(selectId);
+      select.innerHTML = '<option value="">كل التخصصات</option>' + data.majors.map(m => `<option value="${m.id}">${m.nameAr}</option>`).join('');
+    }
+
+    async function loadCourses() {
+      const majorId = document.getElementById('filter-courses')?.value;
+      data.courses = await api(`/admin/courses${majorId ? `?majorId=${majorId}` : ''}`);
+      renderList('courses', data.courses, item => `
+        <div class="p-4 border-b flex justify-between items-center" data-id="${item.id}">
+          <div class="flex items-center gap-3">
+            <span class="cursor-move text-gray-400">⋮⋮</span>
+            <div>
+              <p class="font-semibold">${item.nameAr}</p>
+              <p class="text-sm text-gray-500">${item.nameEn}</p>
+              ${item.isPremium ? '<span class="text-xs bg-yellow-100 text-yellow-800 px-2 py-1 rounded">Premium</span>' : ''}
+            </div>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="editItem('courses', ${item.id})" class="text-blue-500 hover:bg-blue-50 p-2 rounded">تعديل</button>
+            <button onclick="deleteItem('courses', ${item.id})" class="text-red-500 hover:bg-red-50 p-2 rounded">حذف</button>
+          </div>
+        </div>
+      `);
+    }
+
+    async function loadCoursesFilter(selectId) {
+      if (!data.courses.length) data.courses = await api('/admin/courses');
+      const select = document.getElementById(selectId);
+      select.innerHTML = '<option value="">كل المساقات</option>' + data.courses.map(c => `<option value="${c.id}">${c.nameAr}</option>`).join('');
+    }
+
+    async function loadChapters() {
+      const courseId = document.getElementById('filter-chapters')?.value;
+      data.chapters = await api(`/admin/chapters${courseId ? `?courseId=${courseId}` : ''}`);
+      renderList('chapters', data.chapters, item => `
+        <div class="p-4 border-b flex justify-between items-center" data-id="${item.id}">
+          <div class="flex items-center gap-3">
+            <span class="cursor-move text-gray-400">⋮⋮</span>
+            <div>
+              <p class="font-semibold">${item.nameAr}</p>
+              <p class="text-sm text-gray-500">${item.nameEn}</p>
+            </div>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="editItem('chapters', ${item.id})" class="text-blue-500 hover:bg-blue-50 p-2 rounded">تعديل</button>
+            <button onclick="deleteItem('chapters', ${item.id})" class="text-red-500 hover:bg-red-50 p-2 rounded">حذف</button>
+          </div>
+        </div>
+      `);
+    }
+
+    async function loadChaptersFilter(selectId) {
+      if (!data.chapters.length) data.chapters = await api('/admin/chapters');
+      const select = document.getElementById(selectId);
+      select.innerHTML = '<option value="">كل الشابترات</option>' + data.chapters.map(c => `<option value="${c.id}">${c.nameAr}</option>`).join('');
+    }
+
+    async function loadFlashcards() {
+      const chapterId = document.getElementById('filter-flashcards')?.value;
+      data.flashcards = await api(`/admin/flashcards${chapterId ? `?chapterId=${chapterId}` : ''}`);
+      renderList('flashcards', data.flashcards, item => `
+        <div class="p-4 border-b flex justify-between items-center" data-id="${item.id}">
+          <div class="flex items-center gap-3">
+            <span class="cursor-move text-gray-400">⋮⋮</span>
+            <div>
+              <p class="font-semibold">${item.frontAr}</p>
+              <p class="text-sm text-gray-500">${item.backAr}</p>
+            </div>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="editItem('flashcards', ${item.id})" class="text-blue-500 hover:bg-blue-50 p-2 rounded">تعديل</button>
+            <button onclick="deleteItem('flashcards', ${item.id})" class="text-red-500 hover:bg-red-50 p-2 rounded">حذف</button>
+          </div>
+        </div>
+      `);
+    }
+
+    async function loadQuizzes() {
+      const chapterId = document.getElementById('filter-quizzes')?.value;
+      data.quizzes = await api(`/admin/quizzes${chapterId ? `?chapterId=${chapterId}` : ''}`);
+      renderList('quizzes', data.quizzes, item => `
+        <div class="p-4 border-b flex justify-between items-center" data-id="${item.id}">
+          <div class="flex items-center gap-3">
+            <span class="cursor-move text-gray-400">⋮⋮</span>
+            <div>
+              <p class="font-semibold">${item.titleAr}</p>
+              <p class="text-sm text-gray-500">${item.titleEn}</p>
+            </div>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="manageQuestions(${item.id})" class="text-green-500 hover:bg-green-50 p-2 rounded">الأسئلة</button>
+            <button onclick="editItem('quizzes', ${item.id})" class="text-blue-500 hover:bg-blue-50 p-2 rounded">تعديل</button>
+            <button onclick="deleteItem('quizzes', ${item.id})" class="text-red-500 hover:bg-red-50 p-2 rounded">حذف</button>
+          </div>
+        </div>
+      `);
+    }
+
+    async function loadUsers() {
+      data.users = await api('/admin/users');
+      renderList('users', data.users, item => `
+        <div class="p-4 border-b flex justify-between items-center">
+          <div>
+            <p class="font-semibold">${item.nameAr || item.nameEn || item.email}</p>
+            <p class="text-sm text-gray-500">${item.email}</p>
+            <div class="flex gap-2 mt-1">
+              <span class="text-xs ${item.role === 'admin' ? 'bg-purple-100 text-purple-800' : 'bg-gray-100 text-gray-800'} px-2 py-1 rounded">${item.role}</span>
+              <span class="text-xs ${item.subscriptionTier === 'premium' ? 'bg-yellow-100 text-yellow-800' : 'bg-gray-100 text-gray-800'} px-2 py-1 rounded">${item.subscriptionTier}</span>
+            </div>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="editUser('${item.id}')" class="text-blue-500 hover:bg-blue-50 p-2 rounded">تعديل</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function renderList(type, items, template) {
+      const container = document.getElementById(`list-${type}`);
+      if (!items.length) {
+        container.innerHTML = '<p class="p-8 text-center text-gray-500">لا توجد بيانات</p>';
+        return;
+      }
+      container.innerHTML = items.map(template).join('');
+      
+      if (type !== 'users') {
+        new Sortable(container, {
+          animation: 150,
+          ghostClass: 'sortable-ghost',
+          onEnd: async (evt) => {
+            const items = [...container.querySelectorAll('[data-id]')].map((el, i) => ({
+              id: parseInt(el.dataset.id),
+              order: i
+            }));
+            await api(`/admin/reorder/${type}`, { method: 'PUT', body: JSON.stringify({ items }) });
+          }
+        });
+      }
+    }
+
+    function showAddModal(type) {
+      const titles = { universities: 'إضافة جامعة', faculties: 'إضافة كلية', majors: 'إضافة تخصص', courses: 'إضافة مساق', chapters: 'إضافة شابتر', flashcards: 'إضافة بطاقة', quizzes: 'إضافة اختبار' };
+      document.getElementById('modalTitle').textContent = titles[type];
+      
+      let html = '';
+      if (type === 'universities') {
+        html = `
+          <input type="text" id="form-nameAr" placeholder="الاسم بالعربية" class="w-full p-3 border rounded-lg mb-4" />
+          <input type="text" id="form-nameEn" placeholder="Name in English" class="w-full p-3 border rounded-lg mb-4" />
+          <button onclick="saveItem('universities')" class="w-full bg-blue-500 text-white p-3 rounded-lg">حفظ</button>
+        `;
+      } else if (type === 'faculties') {
+        html = `
+          <select id="form-universityId" class="w-full p-3 border rounded-lg mb-4"><option value="">اختر الجامعة</option>${data.universities.map(u => `<option value="${u.id}">${u.nameAr}</option>`).join('')}</select>
+          <input type="text" id="form-nameAr" placeholder="الاسم بالعربية" class="w-full p-3 border rounded-lg mb-4" />
+          <input type="text" id="form-nameEn" placeholder="Name in English" class="w-full p-3 border rounded-lg mb-4" />
+          <button onclick="saveItem('faculties')" class="w-full bg-blue-500 text-white p-3 rounded-lg">حفظ</button>
+        `;
+      } else if (type === 'majors') {
+        html = `
+          <select id="form-facultyId" class="w-full p-3 border rounded-lg mb-4"><option value="">اختر الكلية</option>${data.faculties.map(f => `<option value="${f.id}">${f.nameAr}</option>`).join('')}</select>
+          <input type="text" id="form-nameAr" placeholder="الاسم بالعربية" class="w-full p-3 border rounded-lg mb-4" />
+          <input type="text" id="form-nameEn" placeholder="Name in English" class="w-full p-3 border rounded-lg mb-4" />
+          <button onclick="saveItem('majors')" class="w-full bg-blue-500 text-white p-3 rounded-lg">حفظ</button>
+        `;
+      } else if (type === 'courses') {
+        html = `
+          <select id="form-majorId" class="w-full p-3 border rounded-lg mb-4"><option value="">اختر التخصص</option>${data.majors.map(m => `<option value="${m.id}">${m.nameAr}</option>`).join('')}</select>
+          <input type="text" id="form-nameAr" placeholder="الاسم بالعربية" class="w-full p-3 border rounded-lg mb-4" />
+          <input type="text" id="form-nameEn" placeholder="Name in English" class="w-full p-3 border rounded-lg mb-4" />
+          <textarea id="form-descriptionAr" placeholder="الوصف بالعربية" class="w-full p-3 border rounded-lg mb-4"></textarea>
+          <textarea id="form-descriptionEn" placeholder="Description in English" class="w-full p-3 border rounded-lg mb-4"></textarea>
+          <label class="flex items-center gap-2 mb-4"><input type="checkbox" id="form-isPremium" /> مساق مدفوع</label>
+          <button onclick="saveItem('courses')" class="w-full bg-blue-500 text-white p-3 rounded-lg">حفظ</button>
+        `;
+      } else if (type === 'chapters') {
+        html = `
+          <select id="form-courseId" class="w-full p-3 border rounded-lg mb-4"><option value="">اختر المساق</option>${data.courses.map(c => `<option value="${c.id}">${c.nameAr}</option>`).join('')}</select>
+          <input type="text" id="form-nameAr" placeholder="الاسم بالعربية" class="w-full p-3 border rounded-lg mb-4" />
+          <input type="text" id="form-nameEn" placeholder="Name in English" class="w-full p-3 border rounded-lg mb-4" />
+          <button onclick="saveItem('chapters')" class="w-full bg-blue-500 text-white p-3 rounded-lg">حفظ</button>
+        `;
+      } else if (type === 'flashcards') {
+        html = `
+          <select id="form-chapterId" class="w-full p-3 border rounded-lg mb-4"><option value="">اختر الشابتر</option>${data.chapters.map(c => `<option value="${c.id}">${c.nameAr}</option>`).join('')}</select>
+          <input type="text" id="form-frontAr" placeholder="السؤال بالعربية" class="w-full p-3 border rounded-lg mb-4" />
+          <input type="text" id="form-frontEn" placeholder="Question in English" class="w-full p-3 border rounded-lg mb-4" />
+          <input type="text" id="form-backAr" placeholder="الجواب بالعربية" class="w-full p-3 border rounded-lg mb-4" />
+          <input type="text" id="form-backEn" placeholder="Answer in English" class="w-full p-3 border rounded-lg mb-4" />
+          <button onclick="saveItem('flashcards')" class="w-full bg-blue-500 text-white p-3 rounded-lg">حفظ</button>
+        `;
+      } else if (type === 'quizzes') {
+        html = `
+          <select id="form-chapterId" class="w-full p-3 border rounded-lg mb-4"><option value="">اختر الشابتر</option>${data.chapters.map(c => `<option value="${c.id}">${c.nameAr}</option>`).join('')}</select>
+          <input type="text" id="form-titleAr" placeholder="العنوان بالعربية" class="w-full p-3 border rounded-lg mb-4" />
+          <input type="text" id="form-titleEn" placeholder="Title in English" class="w-full p-3 border rounded-lg mb-4" />
+          <button onclick="saveItem('quizzes')" class="w-full bg-blue-500 text-white p-3 rounded-lg">حفظ</button>
+        `;
+      }
+      
+      document.getElementById('modalContent').innerHTML = html;
+      document.getElementById('modal').classList.remove('hidden');
+    }
+
+    async function saveItem(type, id = null) {
+      const getData = () => {
+        switch(type) {
+          case 'universities': return { nameAr: document.getElementById('form-nameAr').value, nameEn: document.getElementById('form-nameEn').value };
+          case 'faculties': return { universityId: parseInt(document.getElementById('form-universityId').value), nameAr: document.getElementById('form-nameAr').value, nameEn: document.getElementById('form-nameEn').value };
+          case 'majors': return { facultyId: parseInt(document.getElementById('form-facultyId').value), nameAr: document.getElementById('form-nameAr').value, nameEn: document.getElementById('form-nameEn').value };
+          case 'courses': return { majorId: parseInt(document.getElementById('form-majorId').value), nameAr: document.getElementById('form-nameAr').value, nameEn: document.getElementById('form-nameEn').value, descriptionAr: document.getElementById('form-descriptionAr').value, descriptionEn: document.getElementById('form-descriptionEn').value, isPremium: document.getElementById('form-isPremium').checked };
+          case 'chapters': return { courseId: parseInt(document.getElementById('form-courseId').value), nameAr: document.getElementById('form-nameAr').value, nameEn: document.getElementById('form-nameEn').value };
+          case 'flashcards': return { chapterId: parseInt(document.getElementById('form-chapterId').value), frontAr: document.getElementById('form-frontAr').value, frontEn: document.getElementById('form-frontEn').value, backAr: document.getElementById('form-backAr').value, backEn: document.getElementById('form-backEn').value };
+          case 'quizzes': return { chapterId: parseInt(document.getElementById('form-chapterId').value), titleAr: document.getElementById('form-titleAr').value, titleEn: document.getElementById('form-titleEn').value };
+        }
+      };
+      
+      try {
+        if (id) {
+          await api(`/admin/${type}/${id}`, { method: 'PUT', body: JSON.stringify(getData()) });
+        } else {
+          await api(`/admin/${type}`, { method: 'POST', body: JSON.stringify(getData()) });
+        }
+        closeModal();
+        showSection(type);
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    async function editItem(type, id) {
+      const item = data[type].find(i => i.id === id);
+      if (!item) return;
+      
+      showAddModal(type);
+      document.getElementById('modalTitle').textContent = 'تعديل';
+      
+      setTimeout(() => {
+        if (type === 'universities') {
+          document.getElementById('form-nameAr').value = item.nameAr;
+          document.getElementById('form-nameEn').value = item.nameEn;
+        } else if (type === 'faculties') {
+          document.getElementById('form-universityId').value = item.universityId;
+          document.getElementById('form-nameAr').value = item.nameAr;
+          document.getElementById('form-nameEn').value = item.nameEn;
+        } else if (type === 'majors') {
+          document.getElementById('form-facultyId').value = item.facultyId;
+          document.getElementById('form-nameAr').value = item.nameAr;
+          document.getElementById('form-nameEn').value = item.nameEn;
+        } else if (type === 'courses') {
+          document.getElementById('form-majorId').value = item.majorId;
+          document.getElementById('form-nameAr').value = item.nameAr;
+          document.getElementById('form-nameEn').value = item.nameEn;
+          document.getElementById('form-descriptionAr').value = item.descriptionAr || '';
+          document.getElementById('form-descriptionEn').value = item.descriptionEn || '';
+          document.getElementById('form-isPremium').checked = item.isPremium;
+        } else if (type === 'chapters') {
+          document.getElementById('form-courseId').value = item.courseId;
+          document.getElementById('form-nameAr').value = item.nameAr;
+          document.getElementById('form-nameEn').value = item.nameEn;
+        } else if (type === 'flashcards') {
+          document.getElementById('form-chapterId').value = item.chapterId;
+          document.getElementById('form-frontAr').value = item.frontAr;
+          document.getElementById('form-frontEn').value = item.frontEn;
+          document.getElementById('form-backAr').value = item.backAr;
+          document.getElementById('form-backEn').value = item.backEn;
+        } else if (type === 'quizzes') {
+          document.getElementById('form-chapterId').value = item.chapterId;
+          document.getElementById('form-titleAr').value = item.titleAr;
+          document.getElementById('form-titleEn').value = item.titleEn;
+        }
+        
+        document.querySelector('#modalContent button').onclick = () => saveItem(type, id);
+      }, 100);
+    }
+
+    async function deleteItem(type, id) {
+      if (!confirm('هل أنت متأكد من الحذف؟')) return;
+      try {
+        await api(`/admin/${type}/${id}`, { method: 'DELETE' });
+        showSection(type);
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    function editUser(id) {
+      const user = data.users.find(u => u.id === id);
+      if (!user) return;
+      
+      document.getElementById('modalTitle').textContent = 'تعديل المستخدم';
+      document.getElementById('modalContent').innerHTML = `
+        <p class="mb-4">${user.email}</p>
+        <select id="form-role" class="w-full p-3 border rounded-lg mb-4">
+          <option value="student" ${user.role === 'student' ? 'selected' : ''}>طالب</option>
+          <option value="admin" ${user.role === 'admin' ? 'selected' : ''}>مشرف</option>
+        </select>
+        <select id="form-subscriptionTier" class="w-full p-3 border rounded-lg mb-4">
+          <option value="free" ${user.subscriptionTier === 'free' ? 'selected' : ''}>مجاني</option>
+          <option value="premium" ${user.subscriptionTier === 'premium' ? 'selected' : ''}>مميز</option>
+        </select>
+        <button onclick="saveUser('${id}')" class="w-full bg-blue-500 text-white p-3 rounded-lg">حفظ</button>
+      `;
+      document.getElementById('modal').classList.remove('hidden');
+    }
+
+    async function saveUser(id) {
+      try {
+        await api(`/admin/users/${id}`, {
+          method: 'PUT',
+          body: JSON.stringify({
+            role: document.getElementById('form-role').value,
+            subscriptionTier: document.getElementById('form-subscriptionTier').value
+          })
+        });
+        closeModal();
+        loadUsers();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    function closeModal() {
+      document.getElementById('modal').classList.add('hidden');
+    }
+
+    checkAuth();
+  </script>
+</body>
+</html>
