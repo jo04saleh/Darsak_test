@@ -114,13 +114,51 @@ export function registerChatRoutes(app: Express): void {
       res.end();
     } catch (error) {
       console.error("Error sending message:", error);
-      // Check if headers already sent (SSE streaming started)
       if (res.headersSent) {
         res.write(`data: ${JSON.stringify({ error: "Failed to send message" })}\n\n`);
         res.end();
       } else {
         res.status(500).json({ error: "Failed to send message" });
       }
+    }
+  });
+
+  // Non-streaming message endpoint for web platform
+  app.post("/api/conversations/:id/messages/sync", async (req: Request, res: Response) => {
+    try {
+      const conversationId = parseInt(req.params.id);
+      const { content } = req.body;
+
+      if (!content || typeof content !== "string") {
+        return res.status(400).json({ error: "Message content is required" });
+      }
+
+      const conversation = await chatStorage.getConversation(conversationId);
+      if (!conversation) {
+        return res.status(404).json({ error: "Conversation not found" });
+      }
+
+      await chatStorage.createMessage(conversationId, "user", content);
+
+      const messages = await chatStorage.getMessagesByConversation(conversationId);
+      const chatMessages = messages.map((m) => ({
+        role: m.role as "user" | "assistant",
+        content: m.content,
+      }));
+
+      const response = await openai.chat.completions.create({
+        model: "gpt-5.1",
+        messages: chatMessages,
+        max_completion_tokens: 2048,
+      });
+
+      const assistantContent = response.choices[0]?.message?.content || "";
+      await chatStorage.createMessage(conversationId, "assistant", assistantContent);
+
+      res.json({ content: assistantContent });
+    } catch (error) {
+      console.error("Error sending message (sync):", error);
+      res.status(500).json({ error: "Failed to send message" });
     }
   });
 }

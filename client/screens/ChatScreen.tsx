@@ -75,54 +75,52 @@ export default function ChatScreen() {
     }, 100);
   }, []);
 
-  const sendMessage = async () => {
-    if (!inputText.trim() || isLoading) return;
+  const sendMessageSync = async (userContent: string, assistantMessageId: string) => {
+    try {
+      const response = await fetch(
+        new URL(`/api/conversations/${conversationId}/messages/sync`, getApiUrl()).toString(),
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ content: userContent }),
+        }
+      );
 
-    if (!conversationId) {
-      await initConversation();
-      if (!conversationId) {
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: Date.now().toString(),
-            role: "assistant",
-            content: "عذراً، لا يمكن الاتصال بالخادم. يرجى المحاولة مرة أخرى.",
-          },
-        ]);
-        return;
+      if (!response.ok) {
+        throw new Error("Failed to send message");
       }
+
+      const data = await response.json();
+      setMessages((prev) =>
+        prev.map((msg) =>
+          msg.id === assistantMessageId
+            ? { ...msg, content: data.content, isStreaming: false }
+            : msg
+        )
+      );
+    } catch (error) {
+      console.error("Error sending message:", error);
+      setMessages((prev) =>
+        prev.map((msg) =>
+          msg.id === assistantMessageId
+            ? { ...msg, content: "عذراً، حدث خطأ في الاتصال. يرجى المحاولة مرة أخرى.", isStreaming: false }
+            : msg
+        )
+      );
+    } finally {
+      setIsLoading(false);
+      scrollToBottom();
     }
+  };
 
-    if (Platform.OS !== "web") {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    }
-
-    const userMessage: Message = {
-      id: Date.now().toString(),
-      role: "user",
-      content: inputText.trim(),
-    };
-
-    const assistantMessageId = (Date.now() + 1).toString();
-    const assistantMessage: Message = {
-      id: assistantMessageId,
-      role: "assistant",
-      content: "",
-      isStreaming: true,
-    };
-
-    setMessages((prev) => [...prev, userMessage, assistantMessage]);
-    setInputText("");
-    setIsLoading(true);
-    scrollToBottom();
-
+  const sendMessageStream = async (userContent: string, assistantMessageId: string) => {
     try {
       const response = await fetch(
         new URL(`/api/conversations/${conversationId}/messages`, getApiUrl()).toString(),
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ content: userMessage.content }),
+          body: JSON.stringify({ content: userContent }),
         }
       );
 
@@ -133,7 +131,10 @@ export default function ChatScreen() {
       const reader = response.body?.getReader();
       const decoder = new TextDecoder();
 
-      if (!reader) throw new Error("No reader available");
+      if (!reader) {
+        await sendMessageSync(userContent, assistantMessageId);
+        return;
+      }
 
       let fullContent = "";
 
@@ -208,6 +209,55 @@ export default function ChatScreen() {
     }
   };
 
+  const sendMessage = async () => {
+    if (!inputText.trim() || isLoading) return;
+
+    if (!conversationId) {
+      await initConversation();
+      if (!conversationId) {
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: Date.now().toString(),
+            role: "assistant",
+            content: "عذراً، لا يمكن الاتصال بالخادم. يرجى المحاولة مرة أخرى.",
+          },
+        ]);
+        return;
+      }
+    }
+
+    if (Platform.OS !== "web") {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    }
+
+    const userMessage: Message = {
+      id: Date.now().toString(),
+      role: "user",
+      content: inputText.trim(),
+    };
+
+    const assistantMessageId = (Date.now() + 1).toString();
+    const assistantMessage: Message = {
+      id: assistantMessageId,
+      role: "assistant",
+      content: "",
+      isStreaming: true,
+    };
+
+    setMessages((prev) => [...prev, userMessage, assistantMessage]);
+    const userContent = inputText.trim();
+    setInputText("");
+    setIsLoading(true);
+    scrollToBottom();
+
+    if (Platform.OS === "web") {
+      await sendMessageSync(userContent, assistantMessageId);
+    } else {
+      await sendMessageStream(userContent, assistantMessageId);
+    }
+  };
+
   const renderMessage = ({ item }: { item: Message }) => {
     const isUser = item.role === "user";
 
@@ -236,7 +286,10 @@ export default function ChatScreen() {
             ]}
           >
             {item.content}
-            {item.isStreaming ? (
+            {item.isStreaming && !item.content ? (
+              <ThemedText style={{ color: theme.primary }}>...</ThemedText>
+            ) : null}
+            {item.isStreaming && item.content ? (
               <ThemedText style={{ color: isUser ? "#FFFFFF" : theme.primary }}>▌</ThemedText>
             ) : null}
           </ThemedText>
