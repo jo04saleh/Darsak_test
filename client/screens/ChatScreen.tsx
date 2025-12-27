@@ -7,13 +7,18 @@ import {
   FlatList,
   ActivityIndicator,
   Platform,
-  KeyboardAvoidingView,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 import { useHeaderHeight } from "@react-navigation/elements";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
+import { useKeyboardHandler } from "react-native-keyboard-controller";
 
 import { ThemedText } from "@/components/ThemedText";
 import { useTheme } from "@/hooks/useTheme";
@@ -33,6 +38,38 @@ export default function ChatScreen() {
   const headerHeight = useHeaderHeight();
   const { theme } = useTheme();
   const flatListRef = useRef<FlatList>(null);
+
+  const keyboardHeight = useSharedValue(0);
+
+  useKeyboardHandler(
+    {
+      onMove: (e) => {
+        "worklet";
+        keyboardHeight.value = e.height;
+      },
+      onEnd: (e) => {
+        "worklet";
+        keyboardHeight.value = e.height;
+      },
+    },
+    []
+  );
+
+  const inputContainerStyle = useAnimatedStyle(() => {
+    return {
+      paddingBottom: keyboardHeight.value > 0
+        ? keyboardHeight.value - tabBarHeight + Spacing.sm
+        : (insets.bottom > 0 ? insets.bottom : Spacing.md),
+    };
+  });
+
+  const listPaddingStyle = useAnimatedStyle(() => {
+    return {
+      paddingBottom: keyboardHeight.value > 0
+        ? keyboardHeight.value - tabBarHeight + 80
+        : 80,
+    };
+  });
 
   const [messages, setMessages] = useState<Message[]>([
     {
@@ -300,96 +337,86 @@ export default function ChatScreen() {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={[styles.container, { backgroundColor: theme.backgroundRoot }]}
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-      keyboardVerticalOffset={headerHeight}
-    >
-      <View style={styles.innerContainer}>
-        {connectionError ? (
-          <View style={styles.errorBanner}>
-            <ThemedText type="small" style={{ color: theme.error }}>
-              لا يمكن الاتصال بالخادم
+    <View style={[styles.container, { backgroundColor: theme.backgroundRoot }]}>
+      {connectionError ? (
+        <View style={styles.errorBanner}>
+          <ThemedText type="small" style={{ color: theme.error }}>
+            لا يمكن الاتصال بالخادم
+          </ThemedText>
+          <Pressable onPress={initConversation}>
+            <ThemedText type="small" style={{ color: theme.primary }}>
+              إعادة المحاولة
             </ThemedText>
-            <Pressable onPress={initConversation}>
-              <ThemedText type="small" style={{ color: theme.primary }}>
-                إعادة المحاولة
-              </ThemedText>
-            </Pressable>
-          </View>
-        ) : null}
+          </Pressable>
+        </View>
+      ) : null}
 
-        <FlatList
-          ref={flatListRef}
-          data={messages}
-          keyExtractor={(item) => item.id}
-          renderItem={renderMessage}
-          contentContainerStyle={{
-            paddingTop: Spacing.md,
-            paddingBottom: Spacing.md,
-            paddingHorizontal: Spacing.md,
-            flexGrow: 1,
-          }}
-          showsVerticalScrollIndicator={false}
-          onContentSizeChange={scrollToBottom}
-          keyboardShouldPersistTaps="handled"
-          style={styles.messagesList}
-        />
+      <Animated.FlatList
+        ref={flatListRef}
+        data={messages}
+        keyExtractor={(item) => item.id}
+        renderItem={renderMessage}
+        contentContainerStyle={{
+          paddingTop: headerHeight + Spacing.md,
+          paddingHorizontal: Spacing.md,
+          flexGrow: 1,
+        }}
+        style={[styles.messagesList, listPaddingStyle]}
+        showsVerticalScrollIndicator={false}
+        onContentSizeChange={scrollToBottom}
+        keyboardShouldPersistTaps="handled"
+      />
 
+      <Animated.View
+        style={[
+          styles.inputContainer,
+          {
+            backgroundColor: theme.backgroundRoot,
+            borderTopColor: theme.backgroundSecondary,
+          },
+          inputContainerStyle,
+        ]}
+      >
         <View
           style={[
-            styles.inputContainer,
-            {
-              backgroundColor: theme.backgroundRoot,
-              paddingBottom: tabBarHeight > 0 ? Spacing.sm : insets.bottom + Spacing.sm,
-              borderTopColor: theme.backgroundSecondary,
-            },
+            styles.inputWrapper,
+            { backgroundColor: theme.backgroundDefault },
           ]}
         >
-          <View
+          <TextInput
+            style={[styles.input, { color: theme.text }]}
+            placeholder="اكتب سؤالك هنا..."
+            placeholderTextColor={theme.textSecondary}
+            value={inputText}
+            onChangeText={setInputText}
+            multiline
+            maxLength={1000}
+            editable={!isLoading}
+          />
+          <Pressable
             style={[
-              styles.inputWrapper,
-              { backgroundColor: theme.backgroundDefault },
+              styles.sendButton,
+              {
+                backgroundColor: inputText.trim() && !isLoading ? theme.primary : theme.backgroundSecondary,
+              },
             ]}
+            onPress={sendMessage}
+            disabled={!inputText.trim() || isLoading}
           >
-            <TextInput
-              style={[styles.input, { color: theme.text }]}
-              placeholder="اكتب سؤالك هنا..."
-              placeholderTextColor={theme.textSecondary}
-              value={inputText}
-              onChangeText={setInputText}
-              multiline
-              maxLength={1000}
-              editable={!isLoading}
-            />
-            <Pressable
-              style={[
-                styles.sendButton,
-                {
-                  backgroundColor: inputText.trim() && !isLoading ? theme.primary : theme.backgroundSecondary,
-                },
-              ]}
-              onPress={sendMessage}
-              disabled={!inputText.trim() || isLoading}
-            >
-              {isLoading ? (
-                <ActivityIndicator size="small" color="#FFFFFF" />
-              ) : (
-                <Feather name="send" size={18} color="#FFFFFF" />
-              )}
-            </Pressable>
-          </View>
+            {isLoading ? (
+              <ActivityIndicator size="small" color="#FFFFFF" />
+            ) : (
+              <Feather name="send" size={18} color="#FFFFFF" />
+            )}
+          </Pressable>
         </View>
-      </View>
-    </KeyboardAvoidingView>
+      </Animated.View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
-  },
-  innerContainer: {
     flex: 1,
   },
   messagesList: {
