@@ -1,5 +1,5 @@
 import React, { useState, useCallback } from "react";
-import { View, StyleSheet, Pressable, Alert, TextInput, Platform } from "react-native";
+import { View, StyleSheet, Pressable, Alert, TextInput, Platform, Switch, Modal, FlatList } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useHeaderHeight } from "@react-navigation/elements";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
@@ -14,7 +14,7 @@ import { Button } from "@/components/Button";
 import { useTheme } from "@/hooks/useTheme";
 import { Spacing, BorderRadius } from "@/constants/theme";
 import { getUserProfile, saveUserProfile, clearAllData, getStudySessions, getQuizResults } from "@/lib/storage";
-import { getUniversity, getFaculty, getMajor } from "@/lib/mockData";
+import { getUniversity, getFaculty, getMajor, universities } from "@/lib/mockData";
 import type { UserProfile } from "@/lib/types";
 
 export default function ProfileScreen() {
@@ -28,6 +28,8 @@ export default function ProfileScreen() {
   const [editName, setEditName] = useState("");
   const [totalHours, setTotalHours] = useState(0);
   const [totalQuizzes, setTotalQuizzes] = useState(0);
+  const [notificationsEnabled, setNotificationsEnabled] = useState(false);
+  const [showUniversityModal, setShowUniversityModal] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -94,6 +96,39 @@ export default function ProfileScreen() {
           },
         },
       ]
+    );
+  };
+
+  const handleSelectUniversity = async (universityId: string) => {
+    if (!profile) return;
+    if (Platform.OS !== "web") {
+      Haptics.selectionAsync();
+    }
+    const updatedProfile = { ...profile, universityId };
+    await saveUserProfile(updatedProfile);
+    setProfile(updatedProfile);
+    setShowUniversityModal(false);
+  };
+
+  const handleToggleNotifications = async (value: boolean) => {
+    if (Platform.OS !== "web") {
+      Haptics.selectionAsync();
+    }
+    setNotificationsEnabled(value);
+    Alert.alert(
+      value ? "Notifications Enabled" : "Notifications Disabled",
+      value 
+        ? "You will receive reminders for your study sessions and exams." 
+        : "You will no longer receive notifications.",
+      [{ text: "OK" }]
+    );
+  };
+
+  const handleAppearancePress = () => {
+    Alert.alert(
+      "Appearance",
+      "The app automatically follows your device's theme settings. Change your device theme to switch between light and dark mode.",
+      [{ text: "OK" }]
     );
   };
 
@@ -193,7 +228,7 @@ export default function ProfileScreen() {
       <ThemedText type="h4" style={styles.sectionTitle}>Settings</ThemedText>
 
       <Card elevation={1} style={styles.settingsCard}>
-        <Pressable style={styles.settingItem}>
+        <Pressable style={styles.settingItem} onPress={() => setShowUniversityModal(true)}>
           <View style={[styles.settingIcon, { backgroundColor: theme.primary + "15" }]}>
             <Feather name="book" size={20} color={theme.primary} />
           </View>
@@ -208,19 +243,24 @@ export default function ProfileScreen() {
 
         <View style={[styles.divider, { backgroundColor: theme.backgroundSecondary }]} />
 
-        <Pressable style={styles.settingItem}>
+        <View style={styles.settingItem}>
           <View style={[styles.settingIcon, { backgroundColor: theme.secondary + "15" }]}>
             <Feather name="bell" size={20} color={theme.secondary} />
           </View>
           <ThemedText type="body" style={styles.settingText}>
             Notifications
           </ThemedText>
-          <Feather name="chevron-right" size={20} color={theme.textSecondary} />
-        </Pressable>
+          <Switch
+            value={notificationsEnabled}
+            onValueChange={handleToggleNotifications}
+            trackColor={{ false: theme.backgroundSecondary, true: theme.secondary }}
+            thumbColor={notificationsEnabled ? "#fff" : "#f4f3f4"}
+          />
+        </View>
 
         <View style={[styles.divider, { backgroundColor: theme.backgroundSecondary }]} />
 
-        <Pressable style={styles.settingItem}>
+        <Pressable style={styles.settingItem} onPress={handleAppearancePress}>
           <View style={[styles.settingIcon, { backgroundColor: theme.accent + "15" }]}>
             <Feather name={isDark ? "moon" : "sun"} size={20} color={theme.accent} />
           </View>
@@ -228,7 +268,7 @@ export default function ProfileScreen() {
             Appearance
           </ThemedText>
           <ThemedText type="small" style={{ color: theme.textSecondary }}>
-            {isDark ? "Dark" : "Light"}
+            {isDark ? "Dark" : "Light"} (Auto)
           </ThemedText>
           <Feather name="chevron-right" size={20} color={theme.textSecondary} />
         </Pressable>
@@ -256,6 +296,50 @@ export default function ProfileScreen() {
           Your smart university companion
         </ThemedText>
       </View>
+
+      <Modal
+        visible={showUniversityModal}
+        animationType="slide"
+        transparent={true}
+        onRequestClose={() => setShowUniversityModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalContent, { backgroundColor: theme.backgroundDefault }]}>
+            <View style={styles.modalHeader}>
+              <ThemedText type="h3">Select University</ThemedText>
+              <Pressable onPress={() => setShowUniversityModal(false)}>
+                <Feather name="x" size={24} color={theme.text} />
+              </Pressable>
+            </View>
+            <FlatList
+              data={universities}
+              keyExtractor={(item) => item.id}
+              renderItem={({ item }) => (
+                <Pressable
+                  style={[
+                    styles.universityItem,
+                    profile?.universityId === item.id && { backgroundColor: theme.primary + "20" },
+                  ]}
+                  onPress={() => handleSelectUniversity(item.id)}
+                >
+                  <View style={[styles.universityIcon, { backgroundColor: theme.primary + "15" }]}>
+                    <Feather name="book-open" size={20} color={theme.primary} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <ThemedText type="body">{item.name}</ThemedText>
+                  </View>
+                  {profile?.universityId === item.id ? (
+                    <Feather name="check-circle" size={20} color={theme.primary} />
+                  ) : null}
+                </Pressable>
+              )}
+              ItemSeparatorComponent={() => (
+                <View style={[styles.divider, { backgroundColor: theme.backgroundSecondary, marginLeft: 0 }]} />
+              )}
+            />
+          </View>
+        </View>
+      </Modal>
     </KeyboardAwareScrollViewCompat>
   );
 }
@@ -345,5 +429,37 @@ const styles = StyleSheet.create({
   footer: {
     marginTop: Spacing.xl,
     marginBottom: Spacing.lg,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.5)",
+    justifyContent: "flex-end",
+  },
+  modalContent: {
+    borderTopLeftRadius: BorderRadius.xl,
+    borderTopRightRadius: BorderRadius.xl,
+    maxHeight: "70%",
+    paddingBottom: Spacing.xl,
+  },
+  modalHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    padding: Spacing.lg,
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(0,0,0,0.1)",
+  },
+  universityItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    padding: Spacing.lg,
+    gap: Spacing.md,
+  },
+  universityIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: BorderRadius.sm,
+    alignItems: "center",
+    justifyContent: "center",
   },
 });
