@@ -303,79 +303,82 @@ export default function ChatScreen() {
     <KeyboardAvoidingView
       style={[styles.container, { backgroundColor: theme.backgroundRoot }]}
       behavior={Platform.OS === "ios" ? "padding" : "height"}
-      keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 0}
+      keyboardVerticalOffset={headerHeight}
     >
-      {connectionError ? (
-        <View style={styles.errorBanner}>
-          <ThemedText type="small" style={{ color: theme.error }}>
-            لا يمكن الاتصال بالخادم
-          </ThemedText>
-          <Pressable onPress={initConversation}>
-            <ThemedText type="small" style={{ color: theme.primary }}>
-              إعادة المحاولة
+      <View style={styles.innerContainer}>
+        {connectionError ? (
+          <View style={styles.errorBanner}>
+            <ThemedText type="small" style={{ color: theme.error }}>
+              لا يمكن الاتصال بالخادم
             </ThemedText>
-          </Pressable>
-        </View>
-      ) : null}
+            <Pressable onPress={initConversation}>
+              <ThemedText type="small" style={{ color: theme.primary }}>
+                إعادة المحاولة
+              </ThemedText>
+            </Pressable>
+          </View>
+        ) : null}
 
-      <FlatList
-        ref={flatListRef}
-        data={messages}
-        keyExtractor={(item) => item.id}
-        renderItem={renderMessage}
-        contentContainerStyle={{
-          paddingTop: headerHeight + Spacing.md,
-          paddingBottom: Spacing.lg + 80 + tabBarHeight,
-          paddingHorizontal: Spacing.md,
-        }}
-        showsVerticalScrollIndicator={false}
-        onContentSizeChange={scrollToBottom}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="interactive"
-      />
+        <FlatList
+          ref={flatListRef}
+          data={messages}
+          keyExtractor={(item) => item.id}
+          renderItem={renderMessage}
+          contentContainerStyle={{
+            paddingTop: Spacing.md,
+            paddingBottom: Spacing.md,
+            paddingHorizontal: Spacing.md,
+            flexGrow: 1,
+          }}
+          showsVerticalScrollIndicator={false}
+          onContentSizeChange={scrollToBottom}
+          keyboardShouldPersistTaps="handled"
+          style={styles.messagesList}
+        />
 
-      <View
-        style={[
-          styles.inputContainer,
-          {
-            backgroundColor: theme.backgroundRoot,
-            paddingBottom: insets.bottom > 0 ? insets.bottom : Spacing.md,
-            borderTopColor: theme.backgroundSecondary,
-          },
-        ]}
-      >
         <View
           style={[
-            styles.inputWrapper,
-            { backgroundColor: theme.backgroundDefault },
+            styles.inputContainer,
+            {
+              backgroundColor: theme.backgroundRoot,
+              paddingBottom: tabBarHeight > 0 ? Spacing.sm : insets.bottom + Spacing.sm,
+              borderTopColor: theme.backgroundSecondary,
+            },
           ]}
         >
-          <TextInput
-            style={[styles.input, { color: theme.text }]}
-            placeholder="اكتب سؤالك هنا..."
-            placeholderTextColor={theme.textSecondary}
-            value={inputText}
-            onChangeText={setInputText}
-            multiline
-            maxLength={1000}
-            editable={!isLoading}
-          />
-          <Pressable
+          <View
             style={[
-              styles.sendButton,
-              {
-                backgroundColor: inputText.trim() && !isLoading ? theme.primary : theme.backgroundSecondary,
-              },
+              styles.inputWrapper,
+              { backgroundColor: theme.backgroundDefault },
             ]}
-            onPress={sendMessage}
-            disabled={!inputText.trim() || isLoading}
           >
-            {isLoading ? (
-              <ActivityIndicator size="small" color="#FFFFFF" />
-            ) : (
-              <Feather name="send" size={18} color="#FFFFFF" />
-            )}
-          </Pressable>
+            <TextInput
+              style={[styles.input, { color: theme.text }]}
+              placeholder="اكتب سؤالك هنا..."
+              placeholderTextColor={theme.textSecondary}
+              value={inputText}
+              onChangeText={setInputText}
+              multiline
+              maxLength={1000}
+              editable={!isLoading}
+            />
+            <Pressable
+              style={[
+                styles.sendButton,
+                {
+                  backgroundColor: inputText.trim() && !isLoading ? theme.primary : theme.backgroundSecondary,
+                },
+              ]}
+              onPress={sendMessage}
+              disabled={!inputText.trim() || isLoading}
+            >
+              {isLoading ? (
+                <ActivityIndicator size="small" color="#FFFFFF" />
+              ) : (
+                <Feather name="send" size={18} color="#FFFFFF" />
+              )}
+            </Pressable>
+          </View>
         </View>
       </View>
     </KeyboardAvoidingView>
@@ -384,6 +387,12 @@ export default function ChatScreen() {
 
 const styles = StyleSheet.create({
   container: {
+    flex: 1,
+  },
+  innerContainer: {
+    flex: 1,
+  },
+  messagesList: {
     flex: 1,
   },
   errorBanner: {
@@ -412,10 +421,6 @@ const styles = StyleSheet.create({
     textAlign: "right",
   },
   inputContainer: {
-    position: "absolute",
-    bottom: 0,
-    left: 0,
-    right: 0,
     paddingHorizontal: Spacing.md,
     paddingTop: Spacing.sm,
     borderTopWidth: 1,
