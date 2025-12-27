@@ -56,18 +56,12 @@ export default function ChatScreen() {
   );
 
   const inputContainerStyle = useAnimatedStyle(() => {
+    const bottomOffset = keyboardHeight.value > 0
+      ? Math.max(keyboardHeight.value - tabBarHeight, 0)
+      : 0;
     return {
-      paddingBottom: keyboardHeight.value > 0
-        ? keyboardHeight.value - tabBarHeight + Spacing.sm
-        : (insets.bottom > 0 ? insets.bottom : Spacing.md),
-    };
-  });
-
-  const listPaddingStyle = useAnimatedStyle(() => {
-    return {
-      paddingBottom: keyboardHeight.value > 0
-        ? keyboardHeight.value - tabBarHeight + 80
-        : 80,
+      bottom: bottomOffset,
+      paddingBottom: tabBarHeight + Spacing.sm,
     };
   });
 
@@ -351,17 +345,18 @@ export default function ChatScreen() {
         </View>
       ) : null}
 
-      <Animated.FlatList
+      <FlatList
         ref={flatListRef}
         data={messages}
         keyExtractor={(item) => item.id}
         renderItem={renderMessage}
         contentContainerStyle={{
           paddingTop: headerHeight + Spacing.md,
+          paddingBottom: 80,
           paddingHorizontal: Spacing.md,
           flexGrow: 1,
         }}
-        style={[styles.messagesList, listPaddingStyle]}
+        style={styles.messagesList}
         showsVerticalScrollIndicator={false}
         onContentSizeChange={scrollToBottom}
         keyboardShouldPersistTaps="handled"
@@ -448,6 +443,9 @@ const styles = StyleSheet.create({
     textAlign: "right",
   },
   inputContainer: {
+    position: "absolute",
+    left: 0,
+    right: 0,
     paddingHorizontal: Spacing.md,
     paddingTop: Spacing.sm,
     borderTopWidth: 1,
