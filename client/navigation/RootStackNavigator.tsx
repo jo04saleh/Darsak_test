@@ -1,12 +1,14 @@
 import React from "react";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import MainTabNavigator from "@/navigation/MainTabNavigator";
-import ModalScreen from "@/screens/ModalScreen";
+import AddExamModal from "@/screens/AddExamModal";
+import AddTaskModal from "@/screens/AddTaskModal";
 import { useScreenOptions } from "@/hooks/useScreenOptions";
 
 export type RootStackParamList = {
   Main: undefined;
-  Modal: undefined;
+  AddExam: { courseId?: string; courseName?: string } | undefined;
+  AddTask: { courseId?: string; courseName?: string } | undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -22,11 +24,19 @@ export default function RootStackNavigator() {
         options={{ headerShown: false }}
       />
       <Stack.Screen
-        name="Modal"
-        component={ModalScreen}
+        name="AddExam"
+        component={AddExamModal}
         options={{
           presentation: "modal",
-          headerTitle: "Modal",
+          headerTitle: "Add Exam",
+        }}
+      />
+      <Stack.Screen
+        name="AddTask"
+        component={AddTaskModal}
+        options={{
+          presentation: "modal",
+          headerTitle: "Add Task",
         }}
       />
     </Stack.Navigator>
