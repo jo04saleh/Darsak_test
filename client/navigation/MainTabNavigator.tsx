@@ -2,29 +2,25 @@ import React from "react";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { Feather } from "@expo/vector-icons";
 import { BlurView } from "expo-blur";
-import { Platform, StyleSheet, View, Pressable } from "react-native";
+import { Platform, StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import HomeStackNavigator from "@/navigation/HomeStackNavigator";
 import CoursesStackNavigator from "@/navigation/CoursesStackNavigator";
 import StatisticsScreen from "@/screens/StatisticsScreen";
 import ProfileStackNavigator from "@/navigation/ProfileStackNavigator";
+import ChatScreen from "@/screens/ChatScreen";
 import { useTheme } from "@/hooks/useTheme";
 import { useScreenOptions } from "@/hooks/useScreenOptions";
-import { Colors, Shadows, Spacing, BorderRadius } from "@/constants/theme";
 
 export type MainTabParamList = {
   HomeTab: undefined;
   CoursesTab: undefined;
-  StudyButton: undefined;
+  ChatTab: undefined;
   StatisticsTab: undefined;
   ProfileTab: undefined;
 };
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
-
-function EmptyComponent() {
-  return null;
-}
 
 export default function MainTabNavigator() {
   const { theme, isDark } = useTheme();
@@ -78,10 +74,16 @@ export default function MainTabNavigator() {
         }}
       />
       <Tab.Screen
-        name="StudyButton"
-        component={EmptyComponent}
+        name="ChatTab"
+        component={ChatScreen}
         options={{
-          tabBarButton: () => null,
+          ...screenOptions,
+          headerShown: true,
+          headerTitle: "AI Assistant",
+          title: "Chat",
+          tabBarIcon: ({ color, size }) => (
+            <Feather name="message-circle" size={size} color={color} />
+          ),
         }}
       />
       <Tab.Screen
