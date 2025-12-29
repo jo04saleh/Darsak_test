@@ -11,6 +11,8 @@ interface User {
   subscriptionTier: "free" | "premium";
   language: string;
   universityId?: number | null;
+  facultyId?: number | null;
+  majorId?: number | null;
 }
 
 interface AuthContextType {

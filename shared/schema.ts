@@ -17,6 +17,8 @@ export const users = pgTable("users", {
   role: userRoleEnum("role").default("student").notNull(),
   subscriptionTier: subscriptionTierEnum("subscription_tier").default("free").notNull(),
   universityId: integer("university_id"),
+  facultyId: integer("faculty_id"),
+  majorId: integer("major_id"),
   language: text("language").default("ar").notNull(),
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
   updatedAt: timestamp("updated_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
