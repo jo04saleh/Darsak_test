@@ -12,6 +12,7 @@ import { Platform } from "react-native";
 import { ThemedText } from "@/components/ThemedText";
 import { Card } from "@/components/Card";
 import { useTheme } from "@/hooks/useTheme";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { Colors, Spacing, BorderRadius, Shadows } from "@/constants/theme";
 import { getExams, getTasks, getStudySessions, getUserProfile, saveUserProfile } from "@/lib/storage";
 import { getAllCourses, getCourse } from "@/lib/mockData";
@@ -21,12 +22,12 @@ import type { RootStackParamList } from "@/navigation/RootStackNavigator";
 
 type NavigationProp = NativeStackNavigationProp<HomeStackParamList & RootStackParamList>;
 
-function getTimeRemaining(dateStr: string, timeStr: string): string {
+function getTimeRemaining(dateStr: string, timeStr: string, pastText: string): string {
   const examDate = new Date(`${dateStr}T${timeStr}`);
   const now = new Date();
   const diff = examDate.getTime() - now.getTime();
 
-  if (diff <= 0) return "Past";
+  if (diff <= 0) return pastText;
 
   const days = Math.floor(diff / (1000 * 60 * 60 * 24));
   const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
@@ -41,6 +42,7 @@ export default function HomeScreen() {
   const headerHeight = useHeaderHeight();
   const tabBarHeight = useBottomTabBarHeight();
   const { theme, isDark } = useTheme();
+  const { t, isRTL } = useLanguage();
   const navigation = useNavigation<NavigationProp>();
 
   const [exams, setExams] = useState<Exam[]>([]);
@@ -140,19 +142,19 @@ export default function HomeScreen() {
         <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.primary} />
       }
     >
-      <ThemedText type="h2" style={styles.greeting}>
-        Hello, {profile?.name || "Student"}
+      <ThemedText type="h2" style={[styles.greeting, isRTL && styles.rtlText]}>
+        {t.common.welcome}, {profile?.name || t.home.student}
       </ThemedText>
-      <ThemedText type="body" style={[styles.subtitle, { color: theme.textSecondary }]}>
-        Ready to study today?
+      <ThemedText type="body" style={[styles.subtitle, { color: theme.textSecondary }, isRTL && styles.rtlText]}>
+        {t.app.slogan}
       </ThemedText>
 
       {nextExam ? (
         <Card elevation={1} style={[styles.examCard, { borderLeftColor: theme.warning }]}>
           <View style={styles.examHeader}>
             <View style={styles.examInfo}>
-              <ThemedText type="caption" style={{ color: theme.textSecondary }}>
-                Next Exam
+              <ThemedText type="caption" style={[{ color: theme.textSecondary }, isRTL && styles.rtlText]}>
+                {t.home.upcomingExams}
               </ThemedText>
               <ThemedText type="h4">{nextExam.title}</ThemedText>
               <ThemedText type="small" style={{ color: theme.textSecondary }}>
@@ -161,10 +163,10 @@ export default function HomeScreen() {
             </View>
             <View style={[styles.countdown, { backgroundColor: isDark ? theme.backgroundSecondary : theme.primary + "15" }]}>
               <ThemedText type="h3" style={{ color: theme.primary }}>
-                {getTimeRemaining(nextExam.date, nextExam.time)}
+                {getTimeRemaining(nextExam.date, nextExam.time, t.home.past)}
               </ThemedText>
               <ThemedText type="caption" style={{ color: theme.textSecondary }}>
-                remaining
+                {t.home.remaining}
               </ThemedText>
             </View>
           </View>
@@ -178,7 +180,7 @@ export default function HomeScreen() {
             {profile?.streak || 0}
           </ThemedText>
           <ThemedText type="caption" style={{ color: theme.textSecondary }}>
-            Day Streak
+            {t.statistics.streak}
           </ThemedText>
         </Card>
         <Card elevation={1} style={styles.statCard}>
@@ -187,7 +189,7 @@ export default function HomeScreen() {
             {todayHours}h
           </ThemedText>
           <ThemedText type="caption" style={{ color: theme.textSecondary }}>
-            Today
+            {t.home.today}
           </ThemedText>
         </Card>
         <Card elevation={1} style={styles.statCard}>
@@ -196,7 +198,7 @@ export default function HomeScreen() {
             {weekHours}h
           </ThemedText>
           <ThemedText type="caption" style={{ color: theme.textSecondary }}>
-            This Week
+            {t.statistics.thisWeek}
           </ThemedText>
         </Card>
       </View>
@@ -211,7 +213,7 @@ export default function HomeScreen() {
         >
           <Feather name="calendar" size={20} color="#FFF" />
           <ThemedText type="small" style={{ color: "#FFF", marginLeft: Spacing.sm }}>
-            Add Exam
+            {t.home.addExam}
           </ThemedText>
         </Pressable>
         <Pressable
@@ -223,13 +225,13 @@ export default function HomeScreen() {
         >
           <Feather name="check-square" size={20} color="#FFF" />
           <ThemedText type="small" style={{ color: "#FFF", marginLeft: Spacing.sm }}>
-            Add Task
+            {t.home.addTask}
           </ThemedText>
         </Pressable>
       </View>
 
       <View style={styles.sectionHeader}>
-        <ThemedText type="h4">My Courses</ThemedText>
+        <ThemedText type="h4">{t.courses.myCourses}</ThemedText>
       </View>
 
       {courses.map((course) => (
@@ -266,7 +268,7 @@ export default function HomeScreen() {
       {tasks.length > 0 ? (
         <>
           <View style={styles.sectionHeader}>
-            <ThemedText type="h4">Pending Tasks</ThemedText>
+            <ThemedText type="h4">{t.tasks.pending}</ThemedText>
           </View>
           {tasks.slice(0, 3).map((task) => (
             <Card key={task.id} elevation={1} style={styles.taskCard}>
@@ -393,5 +395,8 @@ const styles = StyleSheet.create({
   },
   taskInfo: {
     flex: 1,
+  },
+  rtlText: {
+    textAlign: "right",
   },
 });

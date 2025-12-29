@@ -12,6 +12,7 @@ import { ThemedText } from "@/components/ThemedText";
 import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
 import { useTheme } from "@/hooks/useTheme";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { Spacing, BorderRadius } from "@/constants/theme";
 import { getUserProfile, saveUserProfile, clearAllData, getStudySessions, getQuizResults } from "@/lib/storage";
 import { getUniversity, getFaculty, getMajor, universities } from "@/lib/mockData";
@@ -22,6 +23,7 @@ export default function ProfileScreen() {
   const headerHeight = useHeaderHeight();
   const tabBarHeight = useBottomTabBarHeight();
   const { theme, isDark } = useTheme();
+  const { language, t, setLanguage, isRTL } = useLanguage();
 
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isEditing, setIsEditing] = useState(false);
@@ -31,6 +33,7 @@ export default function ProfileScreen() {
   const [notificationsEnabled, setNotificationsEnabled] = useState(false);
   const [showUniversityModal, setShowUniversityModal] = useState(false);
   const [showAppearanceModal, setShowAppearanceModal] = useState(false);
+  const [showLanguageModal, setShowLanguageModal] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -250,12 +253,27 @@ export default function ProfileScreen() {
 
         <View style={[styles.divider, { backgroundColor: theme.backgroundSecondary }]} />
 
-        <Pressable style={styles.settingItem} onPress={handleAppearancePress}>
+        <Pressable style={styles.settingItem} onPress={() => setShowLanguageModal(true)}>
           <View style={[styles.settingIcon, { backgroundColor: theme.accent + "15" }]}>
-            <Feather name={isDark ? "moon" : "sun"} size={20} color={theme.accent} />
+            <Feather name="globe" size={20} color={theme.accent} />
           </View>
           <ThemedText type="body" style={styles.settingText}>
-            Appearance
+            {t.profile.language}
+          </ThemedText>
+          <ThemedText type="small" style={{ color: theme.textSecondary }}>
+            {language === "ar" ? t.profile.arabic : t.profile.english}
+          </ThemedText>
+          <Feather name="chevron-right" size={20} color={theme.textSecondary} />
+        </Pressable>
+
+        <View style={[styles.divider, { backgroundColor: theme.backgroundSecondary }]} />
+
+        <Pressable style={styles.settingItem} onPress={handleAppearancePress}>
+          <View style={[styles.settingIcon, { backgroundColor: theme.secondary + "15" }]}>
+            <Feather name={isDark ? "moon" : "sun"} size={20} color={theme.secondary} />
+          </View>
+          <ThemedText type="body" style={styles.settingText}>
+            {t.profile.darkMode}
           </ThemedText>
           <ThemedText type="small" style={{ color: theme.textSecondary }}>
             {isDark ? "Dark" : "Light"} (Auto)
@@ -351,6 +369,73 @@ export default function ProfileScreen() {
               onPress={() => setShowAppearanceModal(false)}
             >
               <ThemedText type="body" style={{ color: "#fff", fontWeight: "600" }}>OK</ThemedText>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal
+        visible={showLanguageModal}
+        animationType="slide"
+        transparent={true}
+        onRequestClose={() => setShowLanguageModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalContent, { backgroundColor: theme.backgroundDefault }]}>
+            <View style={styles.modalHeader}>
+              <ThemedText type="h3">{t.profile.selectLanguage}</ThemedText>
+              <Pressable onPress={() => setShowLanguageModal(false)}>
+                <Feather name="x" size={24} color={theme.text} />
+              </Pressable>
+            </View>
+            <Pressable
+              style={[
+                styles.languageItem,
+                language === "ar" && { backgroundColor: theme.primary + "20" },
+              ]}
+              onPress={async () => {
+                if (Platform.OS !== "web") {
+                  Haptics.selectionAsync();
+                }
+                await setLanguage("ar");
+                setShowLanguageModal(false);
+              }}
+            >
+              <View style={[styles.languageIcon, { backgroundColor: theme.primary + "15" }]}>
+                <ThemedText type="body" style={{ fontWeight: "700" }}>ع</ThemedText>
+              </View>
+              <View style={{ flex: 1 }}>
+                <ThemedText type="body">{t.profile.arabic}</ThemedText>
+                <ThemedText type="caption" style={{ color: theme.textSecondary }}>العربية</ThemedText>
+              </View>
+              {language === "ar" ? (
+                <Feather name="check-circle" size={20} color={theme.primary} />
+              ) : null}
+            </Pressable>
+            <View style={[styles.divider, { backgroundColor: theme.backgroundSecondary, marginLeft: 0 }]} />
+            <Pressable
+              style={[
+                styles.languageItem,
+                language === "en" && { backgroundColor: theme.primary + "20" },
+              ]}
+              onPress={async () => {
+                if (Platform.OS !== "web") {
+                  Haptics.selectionAsync();
+                }
+                await setLanguage("en");
+                setShowLanguageModal(false);
+              }}
+            >
+              <View style={[styles.languageIcon, { backgroundColor: theme.secondary + "15" }]}>
+                <ThemedText type="body" style={{ fontWeight: "700" }}>En</ThemedText>
+              </View>
+              <View style={{ flex: 1 }}>
+                <ThemedText type="body">{t.profile.english}</ThemedText>
+                <ThemedText type="caption" style={{ color: theme.textSecondary }}>English</ThemedText>
+              </View>
+              {language === "en" ? (
+                <Feather name="check-circle" size={20} color={theme.primary} />
+              ) : null}
             </Pressable>
           </View>
         </View>
@@ -504,5 +589,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.xl * 2,
     paddingVertical: Spacing.md,
     borderRadius: BorderRadius.md,
+  },
+  languageItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    padding: Spacing.lg,
+    gap: Spacing.md,
+  },
+  languageIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: BorderRadius.sm,
+    alignItems: "center",
+    justifyContent: "center",
   },
 });
