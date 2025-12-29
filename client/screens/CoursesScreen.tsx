@@ -1,5 +1,5 @@
 import React from "react";
-import { FlatList, View, StyleSheet } from "react-native";
+import { FlatList, View, StyleSheet, ActivityIndicator } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useHeaderHeight } from "@react-navigation/elements";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
@@ -8,62 +8,86 @@ import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { Platform } from "react-native";
+import { useQuery } from "@tanstack/react-query";
 
 import { ThemedText } from "@/components/ThemedText";
 import { Card } from "@/components/Card";
 import { useTheme } from "@/hooks/useTheme";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { Spacing, BorderRadius } from "@/constants/theme";
-import { getCoursesByMajor } from "@/lib/mockData";
-import type { Course } from "@/lib/types";
 import type { CoursesStackParamList } from "@/navigation/CoursesStackNavigator";
 
 type NavigationProp = NativeStackNavigationProp<CoursesStackParamList>;
 type RouteType = RouteProp<CoursesStackParamList, "Courses">;
+
+interface Course {
+  id: number;
+  majorId: number;
+  nameEn: string;
+  nameAr: string;
+  descriptionEn: string | null;
+  descriptionAr: string | null;
+  order: number;
+  isActive: boolean;
+}
 
 export default function CoursesScreen() {
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
   const tabBarHeight = useBottomTabBarHeight();
   const { theme } = useTheme();
-  const { t, isRTL } = useLanguage();
+  const { t, isRTL, language } = useLanguage();
   const navigation = useNavigation<NavigationProp>();
   const route = useRoute<RouteType>();
 
-  const courses = getCoursesByMajor(route.params.majorId);
+  const { data: courses = [], isLoading, error } = useQuery<Course[]>({
+    queryKey: [`/api/majors/${route.params.majorId}/courses`],
+  });
 
   const handlePress = (course: Course) => {
     if (Platform.OS !== "web") {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     }
-    navigation.navigate("CourseDetail", { courseId: course.id });
+    navigation.navigate("CourseDetail", { courseId: String(course.id) });
   };
 
   const renderItem = ({ item }: { item: Course }) => (
-    <Card elevation={1} style={styles.card} onPress={() => handlePress(item)}>
-      <View style={[styles.header, isRTL && styles.rowReverse]}>
-        <View style={[styles.codeTag, { backgroundColor: theme.primary + "15" }]}>
-          <ThemedText type="caption" style={{ color: theme.primary }}>
-            {item.code}
-          </ThemedText>
-        </View>
-        <View style={[styles.progressCircle, { borderColor: theme.primary }]}>
-          <ThemedText type="caption" style={{ color: theme.primary }}>
-            {item.progress}%
-          </ThemedText>
-        </View>
+    <Card elevation={1} style={[styles.card, isRTL && styles.cardRTL]} onPress={() => handlePress(item)}>
+      <View style={styles.info}>
+        <ThemedText type="h4" style={[styles.name, isRTL && styles.rtlText]}>
+          {language === "ar" ? item.nameAr : item.nameEn}
+        </ThemedText>
+        <ThemedText type="small" style={[{ color: theme.textSecondary }, isRTL && styles.rtlText]}>
+          {language === "ar" 
+            ? (item.descriptionAr || item.descriptionEn || "") 
+            : (item.descriptionEn || item.descriptionAr || "")}
+        </ThemedText>
       </View>
-      <ThemedText type="h4" style={[styles.name, isRTL && styles.rtlText]}>{item.name}</ThemedText>
-      <ThemedText type="small" style={[{ color: theme.textSecondary }, isRTL && styles.rtlText]}>
-        {item.description}
-      </ThemedText>
-      <View style={[styles.progressBar, { backgroundColor: theme.backgroundSecondary }]}>
-        <View
-          style={[styles.progressFill, { width: `${item.progress}%`, backgroundColor: theme.primary }]}
-        />
-      </View>
+      <Feather name={isRTL ? "chevron-left" : "chevron-right"} size={24} color={theme.textSecondary} />
     </Card>
   );
+
+  if (isLoading) {
+    return (
+      <View style={[styles.loadingContainer, { backgroundColor: theme.backgroundRoot }]}>
+        <ActivityIndicator size="large" color={theme.primary} />
+        <ThemedText type="body" style={{ marginTop: Spacing.md, color: theme.textSecondary }}>
+          {t.common.loading}
+        </ThemedText>
+      </View>
+    );
+  }
+
+  if (error) {
+    return (
+      <View style={[styles.loadingContainer, { backgroundColor: theme.backgroundRoot }]}>
+        <Feather name="alert-circle" size={48} color={theme.error} />
+        <ThemedText type="body" style={{ marginTop: Spacing.md, color: theme.textSecondary }}>
+          {t.common.error}
+        </ThemedText>
+      </View>
+    );
+  }
 
   return (
     <FlatList
@@ -76,7 +100,7 @@ export default function CoursesScreen() {
       scrollIndicatorInsets={{ bottom: insets.bottom }}
       data={courses}
       renderItem={renderItem}
-      keyExtractor={(item) => item.id}
+      keyExtractor={(item) => String(item.id)}
       ItemSeparatorComponent={() => <View style={{ height: Spacing.sm }} />}
       ListEmptyComponent={
         <View style={styles.emptyContainer}>
@@ -92,29 +116,15 @@ export default function CoursesScreen() {
 
 const styles = StyleSheet.create({
   card: {
+    flexDirection: "row",
+    alignItems: "center",
     padding: Spacing.lg,
   },
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: Spacing.sm,
-  },
-  rowReverse: {
+  cardRTL: {
     flexDirection: "row-reverse",
   },
-  codeTag: {
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: Spacing.xs,
-    borderRadius: BorderRadius.xs,
-  },
-  progressCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    borderWidth: 2,
-    alignItems: "center",
-    justifyContent: "center",
+  info: {
+    flex: 1,
   },
   name: {
     marginBottom: Spacing.xs,
@@ -122,15 +132,10 @@ const styles = StyleSheet.create({
   rtlText: {
     textAlign: "right",
   },
-  progressBar: {
-    height: 6,
-    borderRadius: 3,
-    marginTop: Spacing.md,
-    overflow: "hidden",
-  },
-  progressFill: {
-    height: "100%",
-    borderRadius: 3,
+  loadingContainer: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
   },
   emptyContainer: {
     flex: 1,
