@@ -11,6 +11,7 @@ import { ThemedText } from "@/components/ThemedText";
 import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
 import { useTheme } from "@/hooks/useTheme";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { Spacing, BorderRadius } from "@/constants/theme";
 import { saveTask } from "@/lib/storage";
 import { getAllCourses } from "@/lib/mockData";
@@ -22,6 +23,7 @@ type RouteType = RouteProp<RootStackParamList, "AddTask">;
 export default function AddTaskModal() {
   const insets = useSafeAreaInsets();
   const { theme } = useTheme();
+  const { t, isRTL } = useLanguage();
   const navigation = useNavigation();
   const route = useRoute<RouteType>();
 
@@ -38,7 +40,7 @@ export default function AddTaskModal() {
 
   const handleSave = async () => {
     if (!title.trim()) {
-      Alert.alert("Error", "Please enter a task title");
+      Alert.alert(t.common.error, t.tasks.enterTitle);
       return;
     }
 
@@ -60,7 +62,7 @@ export default function AddTaskModal() {
   };
 
   const formatDate = (d: Date) => {
-    return d.toLocaleDateString("en-US", {
+    return d.toLocaleDateString(isRTL ? "ar" : "en-US", {
       weekday: "short",
       month: "short",
       day: "numeric",
@@ -77,8 +79,8 @@ export default function AddTaskModal() {
         paddingHorizontal: Spacing.lg,
       }}
     >
-      <ThemedText type="small" style={[styles.label, { color: theme.textSecondary }]}>
-        Task Title
+      <ThemedText type="small" style={[styles.label, { color: theme.textSecondary }, isRTL && styles.rtlText]}>
+        {t.tasks.taskTitle}
       </ThemedText>
       <TextInput
         style={[
@@ -87,20 +89,22 @@ export default function AddTaskModal() {
             color: theme.text,
             backgroundColor: theme.backgroundDefault,
             borderColor: theme.backgroundSecondary,
+            textAlign: isRTL ? "right" : "left",
           },
         ]}
         value={title}
         onChangeText={setTitle}
-        placeholder="e.g., Complete homework"
+        placeholder={t.tasks.titlePlaceholder}
         placeholderTextColor={theme.textSecondary}
       />
 
-      <ThemedText type="small" style={[styles.label, { color: theme.textSecondary }]}>
-        Course (Optional)
+      <ThemedText type="small" style={[styles.label, { color: theme.textSecondary }, isRTL && styles.rtlText]}>
+        {t.tasks.courseOptional}
       </ThemedText>
       <Pressable
         style={[
           styles.selector,
+          isRTL && styles.rowReverse,
           {
             backgroundColor: theme.backgroundDefault,
             borderColor: theme.backgroundSecondary,
@@ -108,8 +112,8 @@ export default function AddTaskModal() {
         ]}
         onPress={() => setShowCoursePicker(!showCoursePicker)}
       >
-        <ThemedText type="body">
-          {selectedCourse ? selectedCourse.name : "Select a course (optional)"}
+        <ThemedText type="body" style={isRTL ? styles.rtlText : undefined}>
+          {selectedCourse ? selectedCourse.name : t.tasks.selectCourseOptional}
         </ThemedText>
         <Feather
           name={showCoursePicker ? "chevron-up" : "chevron-down"}
@@ -121,14 +125,14 @@ export default function AddTaskModal() {
       {showCoursePicker ? (
         <Card elevation={1} style={styles.pickerCard}>
           <Pressable
-            style={[styles.pickerItem]}
+            style={[styles.pickerItem, isRTL && styles.rowReverse]}
             onPress={() => {
               setSelectedCourse(null);
               setShowCoursePicker(false);
             }}
           >
             <ThemedText type="body" style={{ color: theme.textSecondary }}>
-              No course
+              {t.tasks.noCourse}
             </ThemedText>
           </Pressable>
           {courses.map((course) => (
@@ -136,6 +140,7 @@ export default function AddTaskModal() {
               key={course.id}
               style={[
                 styles.pickerItem,
+                isRTL && styles.rowReverse,
                 selectedCourse?.id === course.id && {
                   backgroundColor: theme.primary + "15",
                 },
@@ -145,7 +150,7 @@ export default function AddTaskModal() {
                 setShowCoursePicker(false);
               }}
             >
-              <ThemedText type="body">{course.name}</ThemedText>
+              <ThemedText type="body" style={isRTL ? styles.rtlText : undefined}>{course.name}</ThemedText>
               <ThemedText type="caption" style={{ color: theme.textSecondary }}>
                 {course.code}
               </ThemedText>
@@ -154,12 +159,13 @@ export default function AddTaskModal() {
         </Card>
       ) : null}
 
-      <ThemedText type="small" style={[styles.label, { color: theme.textSecondary }]}>
-        Due Date
+      <ThemedText type="small" style={[styles.label, { color: theme.textSecondary }, isRTL && styles.rtlText]}>
+        {t.tasks.dueDate}
       </ThemedText>
       <Pressable
         style={[
           styles.selector,
+          isRTL && styles.rowReverse,
           {
             backgroundColor: theme.backgroundDefault,
             borderColor: theme.backgroundSecondary,
@@ -168,7 +174,7 @@ export default function AddTaskModal() {
         onPress={() => setShowDatePicker(true)}
       >
         <Feather name="calendar" size={20} color={theme.primary} />
-        <ThemedText type="body" style={{ marginLeft: Spacing.sm }}>
+        <ThemedText type="body" style={{ marginLeft: isRTL ? 0 : Spacing.sm, marginRight: isRTL ? Spacing.sm : 0 }}>
           {formatDate(dueDate)}
         </ThemedText>
       </Pressable>
@@ -187,7 +193,7 @@ export default function AddTaskModal() {
       ) : null}
 
       <Button onPress={handleSave} style={styles.saveButton}>
-        Save Task
+        {t.tasks.saveTask}
       </Button>
     </KeyboardAwareScrollViewCompat>
   );
@@ -213,6 +219,12 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+  },
+  rowReverse: {
+    flexDirection: "row-reverse",
+  },
+  rtlText: {
+    textAlign: "right",
   },
   pickerCard: {
     marginTop: Spacing.sm,

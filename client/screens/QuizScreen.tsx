@@ -10,6 +10,7 @@ import { Platform } from "react-native";
 import { ThemedText } from "@/components/ThemedText";
 import { Button } from "@/components/Button";
 import { useTheme } from "@/hooks/useTheme";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { Spacing, BorderRadius } from "@/constants/theme";
 import { getQuizQuestionsByChapter } from "@/lib/mockData";
 import { saveQuizResult } from "@/lib/storage";
@@ -22,6 +23,7 @@ export default function QuizScreen() {
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
   const { theme } = useTheme();
+  const { t, isRTL } = useLanguage();
   const navigation = useNavigation();
   const route = useRoute<RouteType>();
 
@@ -107,9 +109,11 @@ export default function QuizScreen() {
       >
         <View style={styles.emptyState}>
           <Feather name="help-circle" size={64} color={theme.textSecondary} />
-          <ThemedText type="h3" style={styles.emptyTitle}>No Quiz</ThemedText>
+          <ThemedText type="h3" style={[styles.emptyTitle, isRTL && styles.rtlText]}>
+            {t.quiz.noQuestions}
+          </ThemedText>
           <ThemedText type="body" style={{ color: theme.textSecondary, textAlign: "center" }}>
-            No quiz questions available for this chapter yet.
+            {t.quiz.noQuestionsDesc}
           </ThemedText>
         </View>
       </ScrollView>
@@ -143,11 +147,11 @@ export default function QuizScreen() {
               color={isGood ? theme.accent : theme.warning}
             />
           </View>
-          <ThemedText type="h2" style={styles.resultTitle}>
-            {isGood ? "Great Job!" : "Keep Practicing!"}
+          <ThemedText type="h2" style={[styles.resultTitle, isRTL && styles.rtlText]}>
+            {isGood ? t.quiz.greatJob : t.quiz.keepPracticing}
           </ThemedText>
           <ThemedText type="body" style={{ color: theme.textSecondary }}>
-            You scored
+            {t.quiz.youScored}
           </ThemedText>
           <View style={[styles.scoreCard, { backgroundColor: theme.backgroundDefault }]}>
             <ThemedText type="hero" style={{ color: isGood ? theme.accent : theme.warning }}>
@@ -160,14 +164,14 @@ export default function QuizScreen() {
 
           <View style={styles.resultActions}>
             <Button onPress={handleRestart} style={styles.resultButton}>
-              Try Again
+              {t.quiz.tryAgain}
             </Button>
             <Pressable
               style={[styles.secondaryButton, { borderColor: theme.primary }]}
               onPress={() => navigation.goBack()}
             >
               <ThemedText type="body" style={{ color: theme.primary }}>
-                Back to Chapter
+                {t.quiz.backToChapter}
               </ThemedText>
             </Pressable>
           </View>
@@ -189,8 +193,8 @@ export default function QuizScreen() {
         scrollIndicatorInsets={{ bottom: insets.bottom }}
       >
         <View style={styles.progressSection}>
-          <ThemedText type="body" style={{ color: theme.textSecondary }}>
-            Question {currentIndex + 1} of {questions.length}
+          <ThemedText type="body" style={{ color: theme.textSecondary, textAlign: isRTL ? "right" : "left" }}>
+            {t.quiz.question} {currentIndex + 1} / {questions.length}
           </ThemedText>
           <View style={[styles.progressBar, { backgroundColor: theme.backgroundSecondary }]}>
             <View
@@ -206,12 +210,12 @@ export default function QuizScreen() {
         </View>
 
         <View style={[styles.questionCard, { backgroundColor: theme.backgroundDefault }]}>
-          <View style={[styles.questionBadge, { backgroundColor: theme.primary + "15" }]}>
+          <View style={[styles.questionBadge, { backgroundColor: theme.primary + "15" }, isRTL && styles.questionBadgeRTL]}>
             <ThemedText type="small" style={{ color: theme.primary }}>
-              {currentQuestion?.type === "mcq" ? "Multiple Choice" : "True/False"}
+              {currentQuestion?.type === "mcq" ? t.quiz.multipleChoice : t.quiz.trueFalse}
             </ThemedText>
           </View>
-          <ThemedText type="h3" style={styles.questionText}>
+          <ThemedText type="h3" style={[styles.questionText, isRTL && styles.rtlText]}>
             {currentQuestion?.question}
           </ThemedText>
         </View>
@@ -222,6 +226,7 @@ export default function QuizScreen() {
               key={index}
               style={[
                 styles.optionButton,
+                isRTL && styles.rowReverse,
                 {
                   backgroundColor:
                     selectedAnswer === index
@@ -236,6 +241,7 @@ export default function QuizScreen() {
               <View
                 style={[
                   styles.optionCircle,
+                  isRTL && styles.optionCircleRTL,
                   {
                     backgroundColor:
                       selectedAnswer === index ? theme.primary : "transparent",
@@ -248,7 +254,7 @@ export default function QuizScreen() {
                   <Feather name="check" size={14} color="#FFF" />
                 ) : null}
               </View>
-              <ThemedText type="body" style={styles.optionText}>
+              <ThemedText type="body" style={[styles.optionText, isRTL && styles.rtlText]}>
                 {option}
               </ThemedText>
             </Pressable>
@@ -262,7 +268,7 @@ export default function QuizScreen() {
           { backgroundColor: theme.backgroundRoot, paddingBottom: insets.bottom + Spacing.md },
         ]}
       >
-        <View style={styles.navButtons}>
+        <View style={[styles.navButtons, isRTL && styles.rowReverse]}>
           <Pressable
             style={[
               styles.navButton,
@@ -274,7 +280,7 @@ export default function QuizScreen() {
             onPress={handlePrevious}
             disabled={currentIndex === 0}
           >
-            <Feather name="chevron-left" size={24} color={theme.text} />
+            <Feather name={isRTL ? "chevron-right" : "chevron-left"} size={24} color={theme.text} />
           </Pressable>
 
           {currentIndex === questions.length - 1 ? (
@@ -283,7 +289,7 @@ export default function QuizScreen() {
               style={styles.submitButton}
               disabled={answeredCount !== questions.length}
             >
-              Submit ({answeredCount}/{questions.length})
+              {t.quiz.submit} ({answeredCount}/{questions.length})
             </Button>
           ) : (
             <Pressable
@@ -293,7 +299,7 @@ export default function QuizScreen() {
               ]}
               onPress={handleNext}
             >
-              <Feather name="chevron-right" size={24} color={theme.text} />
+              <Feather name={isRTL ? "chevron-left" : "chevron-right"} size={24} color={theme.text} />
             </Pressable>
           )}
         </View>
@@ -331,6 +337,9 @@ const styles = StyleSheet.create({
     borderRadius: BorderRadius.xs,
     marginBottom: Spacing.md,
   },
+  questionBadgeRTL: {
+    alignSelf: "flex-end",
+  },
   questionText: {
     lineHeight: 32,
   },
@@ -344,6 +353,9 @@ const styles = StyleSheet.create({
     borderRadius: BorderRadius.md,
     borderWidth: 1,
   },
+  rowReverse: {
+    flexDirection: "row-reverse",
+  },
   optionCircle: {
     width: 24,
     height: 24,
@@ -353,8 +365,15 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginRight: Spacing.md,
   },
+  optionCircleRTL: {
+    marginRight: 0,
+    marginLeft: Spacing.md,
+  },
   optionText: {
     flex: 1,
+  },
+  rtlText: {
+    textAlign: "right",
   },
   footer: {
     position: "absolute",

@@ -11,6 +11,7 @@ import { ThemedText } from "@/components/ThemedText";
 import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
 import { useTheme } from "@/hooks/useTheme";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { Spacing, BorderRadius } from "@/constants/theme";
 import { saveExam } from "@/lib/storage";
 import { getAllCourses } from "@/lib/mockData";
@@ -24,6 +25,7 @@ type ExamType = "midterm" | "final" | "quiz";
 export default function AddExamModal() {
   const insets = useSafeAreaInsets();
   const { theme } = useTheme();
+  const { t, isRTL, language } = useLanguage();
   const navigation = useNavigation();
   const route = useRoute<RouteType>();
 
@@ -43,18 +45,18 @@ export default function AddExamModal() {
   const [showCoursePicker, setShowCoursePicker] = useState(false);
 
   const examTypes: { key: ExamType; label: string }[] = [
-    { key: "midterm", label: "Midterm" },
-    { key: "final", label: "Final" },
-    { key: "quiz", label: "Quiz" },
+    { key: "midterm", label: t.exams.midterm },
+    { key: "final", label: t.exams.final },
+    { key: "quiz", label: t.exams.quiz },
   ];
 
   const handleSave = async () => {
     if (!title.trim()) {
-      Alert.alert("Error", "Please enter an exam title");
+      Alert.alert(t.common.error, t.exams.enterTitle);
       return;
     }
     if (!selectedCourse) {
-      Alert.alert("Error", "Please select a course");
+      Alert.alert(t.common.error, t.exams.selectCourseRequired);
       return;
     }
 
@@ -78,7 +80,7 @@ export default function AddExamModal() {
   };
 
   const formatDate = (d: Date) => {
-    return d.toLocaleDateString("en-US", {
+    return d.toLocaleDateString(isRTL ? "ar" : "en-US", {
       weekday: "short",
       month: "short",
       day: "numeric",
@@ -87,7 +89,7 @@ export default function AddExamModal() {
   };
 
   const formatTime = (t: Date) => {
-    return t.toLocaleTimeString("en-US", {
+    return t.toLocaleTimeString(isRTL ? "ar" : "en-US", {
       hour: "2-digit",
       minute: "2-digit",
     });
@@ -102,8 +104,8 @@ export default function AddExamModal() {
         paddingHorizontal: Spacing.lg,
       }}
     >
-      <ThemedText type="small" style={[styles.label, { color: theme.textSecondary }]}>
-        Exam Title
+      <ThemedText type="small" style={[styles.label, { color: theme.textSecondary }, isRTL && styles.rtlText]}>
+        {t.exams.examTitle}
       </ThemedText>
       <TextInput
         style={[
@@ -112,20 +114,22 @@ export default function AddExamModal() {
             color: theme.text,
             backgroundColor: theme.backgroundDefault,
             borderColor: theme.backgroundSecondary,
+            textAlign: isRTL ? "right" : "left",
           },
         ]}
         value={title}
         onChangeText={setTitle}
-        placeholder="e.g., Midterm Exam"
+        placeholder={t.exams.titlePlaceholder}
         placeholderTextColor={theme.textSecondary}
       />
 
-      <ThemedText type="small" style={[styles.label, { color: theme.textSecondary }]}>
-        Course
+      <ThemedText type="small" style={[styles.label, { color: theme.textSecondary }, isRTL && styles.rtlText]}>
+        {t.courses.course}
       </ThemedText>
       <Pressable
         style={[
           styles.selector,
+          isRTL && styles.rowReverse,
           {
             backgroundColor: theme.backgroundDefault,
             borderColor: theme.backgroundSecondary,
@@ -133,8 +137,8 @@ export default function AddExamModal() {
         ]}
         onPress={() => setShowCoursePicker(!showCoursePicker)}
       >
-        <ThemedText type="body">
-          {selectedCourse ? selectedCourse.name : "Select a course"}
+        <ThemedText type="body" style={isRTL ? styles.rtlText : undefined}>
+          {selectedCourse ? selectedCourse.name : t.exams.selectCourse}
         </ThemedText>
         <Feather
           name={showCoursePicker ? "chevron-up" : "chevron-down"}
@@ -150,6 +154,7 @@ export default function AddExamModal() {
               key={course.id}
               style={[
                 styles.pickerItem,
+                isRTL && styles.rowReverse,
                 selectedCourse?.id === course.id && {
                   backgroundColor: theme.primary + "15",
                 },
@@ -159,7 +164,7 @@ export default function AddExamModal() {
                 setShowCoursePicker(false);
               }}
             >
-              <ThemedText type="body">{course.name}</ThemedText>
+              <ThemedText type="body" style={isRTL ? styles.rtlText : undefined}>{course.name}</ThemedText>
               <ThemedText type="caption" style={{ color: theme.textSecondary }}>
                 {course.code}
               </ThemedText>
@@ -168,10 +173,10 @@ export default function AddExamModal() {
         </Card>
       ) : null}
 
-      <ThemedText type="small" style={[styles.label, { color: theme.textSecondary }]}>
-        Exam Type
+      <ThemedText type="small" style={[styles.label, { color: theme.textSecondary }, isRTL && styles.rtlText]}>
+        {t.exams.examType}
       </ThemedText>
-      <View style={styles.typeRow}>
+      <View style={[styles.typeRow, isRTL && styles.rowReverse]}>
         {examTypes.map((type) => (
           <Pressable
             key={type.key}
@@ -196,12 +201,13 @@ export default function AddExamModal() {
         ))}
       </View>
 
-      <ThemedText type="small" style={[styles.label, { color: theme.textSecondary }]}>
-        Date
+      <ThemedText type="small" style={[styles.label, { color: theme.textSecondary }, isRTL && styles.rtlText]}>
+        {t.exams.examDate}
       </ThemedText>
       <Pressable
         style={[
           styles.selector,
+          isRTL && styles.rowReverse,
           {
             backgroundColor: theme.backgroundDefault,
             borderColor: theme.backgroundSecondary,
@@ -210,7 +216,7 @@ export default function AddExamModal() {
         onPress={() => setShowDatePicker(true)}
       >
         <Feather name="calendar" size={20} color={theme.primary} />
-        <ThemedText type="body" style={{ marginLeft: Spacing.sm }}>
+        <ThemedText type="body" style={{ marginLeft: isRTL ? 0 : Spacing.sm, marginRight: isRTL ? Spacing.sm : 0 }}>
           {formatDate(date)}
         </ThemedText>
       </Pressable>
@@ -228,12 +234,13 @@ export default function AddExamModal() {
         />
       ) : null}
 
-      <ThemedText type="small" style={[styles.label, { color: theme.textSecondary }]}>
-        Time
+      <ThemedText type="small" style={[styles.label, { color: theme.textSecondary }, isRTL && styles.rtlText]}>
+        {t.exams.examTime}
       </ThemedText>
       <Pressable
         style={[
           styles.selector,
+          isRTL && styles.rowReverse,
           {
             backgroundColor: theme.backgroundDefault,
             borderColor: theme.backgroundSecondary,
@@ -242,7 +249,7 @@ export default function AddExamModal() {
         onPress={() => setShowTimePicker(true)}
       >
         <Feather name="clock" size={20} color={theme.primary} />
-        <ThemedText type="body" style={{ marginLeft: Spacing.sm }}>
+        <ThemedText type="body" style={{ marginLeft: isRTL ? 0 : Spacing.sm, marginRight: isRTL ? Spacing.sm : 0 }}>
           {formatTime(time)}
         </ThemedText>
       </Pressable>
@@ -259,8 +266,8 @@ export default function AddExamModal() {
         />
       ) : null}
 
-      <ThemedText type="small" style={[styles.label, { color: theme.textSecondary }]}>
-        Notes (Optional)
+      <ThemedText type="small" style={[styles.label, { color: theme.textSecondary }, isRTL && styles.rtlText]}>
+        {t.exams.notesOptional}
       </ThemedText>
       <TextInput
         style={[
@@ -270,11 +277,12 @@ export default function AddExamModal() {
             color: theme.text,
             backgroundColor: theme.backgroundDefault,
             borderColor: theme.backgroundSecondary,
+            textAlign: isRTL ? "right" : "left",
           },
         ]}
         value={notes}
         onChangeText={setNotes}
-        placeholder="Add any notes..."
+        placeholder={t.exams.notesPlaceholder}
         placeholderTextColor={theme.textSecondary}
         multiline
         numberOfLines={3}
@@ -282,7 +290,7 @@ export default function AddExamModal() {
       />
 
       <Button onPress={handleSave} style={styles.saveButton}>
-        Save Exam
+        {t.exams.saveExam}
       </Button>
     </KeyboardAwareScrollViewCompat>
   );
@@ -312,6 +320,12 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+  },
+  rowReverse: {
+    flexDirection: "row-reverse",
+  },
+  rtlText: {
+    textAlign: "right",
   },
   pickerCard: {
     marginTop: Spacing.sm,

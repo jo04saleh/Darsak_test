@@ -150,14 +150,14 @@ export default function HomeScreen() {
       </ThemedText>
 
       {nextExam ? (
-        <Card elevation={1} style={[styles.examCard, { borderLeftColor: theme.warning }]}>
-          <View style={styles.examHeader}>
+        <Card elevation={1} style={[styles.examCard, isRTL ? { borderRightColor: theme.warning, borderRightWidth: 4, borderLeftWidth: 0 } : { borderLeftColor: theme.warning }]}>
+          <View style={[styles.examHeader, isRTL && styles.rowReverse]}>
             <View style={styles.examInfo}>
               <ThemedText type="caption" style={[{ color: theme.textSecondary }, isRTL && styles.rtlText]}>
                 {t.home.upcomingExams}
               </ThemedText>
-              <ThemedText type="h4">{nextExam.title}</ThemedText>
-              <ThemedText type="small" style={{ color: theme.textSecondary }}>
+              <ThemedText type="h4" style={isRTL ? styles.rtlText : undefined}>{nextExam.title}</ThemedText>
+              <ThemedText type="small" style={[{ color: theme.textSecondary }, isRTL && styles.rtlText]}>
                 {nextExam.courseName}
               </ThemedText>
             </View>
@@ -173,7 +173,7 @@ export default function HomeScreen() {
         </Card>
       ) : null}
 
-      <View style={styles.statsRow}>
+      <View style={[styles.statsRow, isRTL && styles.rowReverse]}>
         <Card elevation={1} style={styles.statCard}>
           <Feather name="zap" size={24} color={theme.accent} />
           <ThemedText type="h2" style={styles.statValue}>
@@ -203,35 +203,37 @@ export default function HomeScreen() {
         </Card>
       </View>
 
-      <View style={styles.quickActions}>
+      <View style={[styles.quickActions, isRTL && styles.rowReverse]}>
         <Pressable
           style={({ pressed }) => [
             styles.actionButton,
+            isRTL && styles.rowReverse,
             { backgroundColor: theme.primary, opacity: pressed ? 0.9 : 1 },
           ]}
           onPress={handleAddExam}
         >
           <Feather name="calendar" size={20} color="#FFF" />
-          <ThemedText type="small" style={{ color: "#FFF", marginLeft: Spacing.sm }}>
+          <ThemedText type="small" style={{ color: "#FFF", marginLeft: isRTL ? 0 : Spacing.sm, marginRight: isRTL ? Spacing.sm : 0 }}>
             {t.home.addExam}
           </ThemedText>
         </Pressable>
         <Pressable
           style={({ pressed }) => [
             styles.actionButton,
+            isRTL && styles.rowReverse,
             { backgroundColor: theme.secondary, opacity: pressed ? 0.9 : 1 },
           ]}
           onPress={handleAddTask}
         >
           <Feather name="check-square" size={20} color="#FFF" />
-          <ThemedText type="small" style={{ color: "#FFF", marginLeft: Spacing.sm }}>
+          <ThemedText type="small" style={{ color: "#FFF", marginLeft: isRTL ? 0 : Spacing.sm, marginRight: isRTL ? Spacing.sm : 0 }}>
             {t.home.addTask}
           </ThemedText>
         </Pressable>
       </View>
 
-      <View style={styles.sectionHeader}>
-        <ThemedText type="h4">{t.courses.myCourses}</ThemedText>
+      <View style={[styles.sectionHeader, isRTL && styles.rowReverse]}>
+        <ThemedText type="h4" style={isRTL ? styles.rtlText : undefined}>{t.courses.myCourses}</ThemedText>
       </View>
 
       {courses.map((course) => (
@@ -241,12 +243,12 @@ export default function HomeScreen() {
           style={styles.courseCard}
           onPress={() => handleCoursePress(course.id)}
         >
-          <View style={styles.courseHeader}>
+          <View style={[styles.courseHeader, isRTL && styles.rowReverse]}>
             <View style={styles.courseInfo}>
-              <ThemedText type="caption" style={{ color: theme.primary }}>
+              <ThemedText type="caption" style={[{ color: theme.primary }, isRTL && styles.rtlText]}>
                 {course.code}
               </ThemedText>
-              <ThemedText type="h4">{course.name}</ThemedText>
+              <ThemedText type="h4" style={isRTL ? styles.rtlText : undefined}>{course.name}</ThemedText>
             </View>
             <View style={[styles.progressCircle, { borderColor: theme.primary }]}>
               <ThemedText type="small" style={{ color: theme.primary }}>
@@ -267,17 +269,17 @@ export default function HomeScreen() {
 
       {tasks.length > 0 ? (
         <>
-          <View style={styles.sectionHeader}>
-            <ThemedText type="h4">{t.tasks.pending}</ThemedText>
+          <View style={[styles.sectionHeader, isRTL && styles.rowReverse]}>
+            <ThemedText type="h4" style={isRTL ? styles.rtlText : undefined}>{t.tasks.pending}</ThemedText>
           </View>
           {tasks.slice(0, 3).map((task) => (
             <Card key={task.id} elevation={1} style={styles.taskCard}>
-              <View style={styles.taskRow}>
-                <View style={[styles.taskDot, { backgroundColor: theme.accent }]} />
+              <View style={[styles.taskRow, isRTL && styles.rowReverse]}>
+                <View style={[styles.taskDot, { backgroundColor: theme.accent }, isRTL && styles.taskDotRTL]} />
                 <View style={styles.taskInfo}>
-                  <ThemedText type="body">{task.title}</ThemedText>
-                  <ThemedText type="caption" style={{ color: theme.textSecondary }}>
-                    Due: {new Date(task.dueDate).toLocaleDateString()}
+                  <ThemedText type="body" style={isRTL ? styles.rtlText : undefined}>{task.title}</ThemedText>
+                  <ThemedText type="caption" style={[{ color: theme.textSecondary }, isRTL && styles.rtlText]}>
+                    {t.tasks.dueDate}: {new Date(task.dueDate).toLocaleDateString(isRTL ? "ar" : "en")}
                   </ThemedText>
                 </View>
               </View>
@@ -398,5 +400,12 @@ const styles = StyleSheet.create({
   },
   rtlText: {
     textAlign: "right",
+  },
+  rowReverse: {
+    flexDirection: "row-reverse",
+  },
+  taskDotRTL: {
+    marginRight: 0,
+    marginLeft: Spacing.md,
   },
 });

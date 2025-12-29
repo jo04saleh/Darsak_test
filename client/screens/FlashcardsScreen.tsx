@@ -17,6 +17,7 @@ import Animated, {
 import { ThemedText } from "@/components/ThemedText";
 import { Button } from "@/components/Button";
 import { useTheme } from "@/hooks/useTheme";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { Spacing, BorderRadius } from "@/constants/theme";
 import { getFlashcardsByChapter } from "@/lib/mockData";
 import { saveFlashcardProgress, getFlashcardProgress } from "@/lib/storage";
@@ -30,6 +31,7 @@ export default function FlashcardsScreen() {
   const headerHeight = useHeaderHeight();
   const { width, height } = useWindowDimensions();
   const { theme } = useTheme();
+  const { t, isRTL } = useLanguage();
   const route = useRoute<RouteType>();
 
   const [cards, setCards] = useState<Flashcard[]>([]);
@@ -143,9 +145,11 @@ export default function FlashcardsScreen() {
       >
         <View style={styles.emptyState}>
           <Feather name="layers" size={64} color={theme.textSecondary} />
-          <ThemedText type="h3" style={styles.emptyTitle}>No Flashcards</ThemedText>
+          <ThemedText type="h3" style={[styles.emptyTitle, isRTL && styles.rtlText]}>
+            {t.flashcards.noCards}
+          </ThemedText>
           <ThemedText type="body" style={{ color: theme.textSecondary, textAlign: "center" }}>
-            No flashcards available for this chapter yet.
+            {t.flashcards.noCardsDesc}
           </ThemedText>
         </View>
       </ScrollView>
@@ -167,20 +171,22 @@ export default function FlashcardsScreen() {
           <View style={[styles.completeIcon, { backgroundColor: theme.accent + "15" }]}>
             <Feather name="check-circle" size={64} color={theme.accent} />
           </View>
-          <ThemedText type="h2" style={styles.completeTitle}>Great Job!</ThemedText>
+          <ThemedText type="h2" style={[styles.completeTitle, isRTL && styles.rtlText]}>
+            {t.flashcards.greatJob}
+          </ThemedText>
           <ThemedText type="body" style={{ color: theme.textSecondary, textAlign: "center" }}>
-            You reviewed all {cards.length} cards
+            {t.flashcards.reviewedCards} ({cards.length})
           </ThemedText>
           <View style={[styles.scoreCard, { backgroundColor: theme.backgroundDefault }]}>
             <ThemedText type="h1" style={{ color: theme.primary }}>
               {knownCount}/{cards.length}
             </ThemedText>
             <ThemedText type="small" style={{ color: theme.textSecondary }}>
-              cards mastered
+              {t.flashcards.cardsMastered}
             </ThemedText>
           </View>
           <Button onPress={handleRestart} style={styles.restartButton}>
-            Review Again
+            {t.flashcards.reviewAgain}
           </Button>
         </View>
       </ScrollView>
@@ -199,8 +205,8 @@ export default function FlashcardsScreen() {
       ]}
     >
       <View style={styles.progress}>
-        <ThemedText type="body" style={{ color: theme.textSecondary }}>
-          Card {currentIndex + 1} of {cards.length}
+        <ThemedText type="body" style={{ color: theme.textSecondary, textAlign: isRTL ? "right" : "left" }}>
+          {t.flashcards.cardOf} {currentIndex + 1} / {cards.length}
         </ThemedText>
         <View style={[styles.progressBar, { backgroundColor: theme.backgroundSecondary }]}>
           <View
@@ -224,13 +230,13 @@ export default function FlashcardsScreen() {
           ]}
         >
           <ThemedText type="caption" style={{ color: theme.textSecondary }}>
-            Question
+            {t.flashcards.question}
           </ThemedText>
-          <ThemedText type="h3" style={styles.cardText}>
+          <ThemedText type="h3" style={[styles.cardText, isRTL && styles.rtlText]}>
             {currentCard?.front}
           </ThemedText>
           <ThemedText type="small" style={{ color: theme.textSecondary }}>
-            Tap to flip
+            {t.flashcards.tapToFlip}
           </ThemedText>
         </Animated.View>
 
@@ -243,18 +249,18 @@ export default function FlashcardsScreen() {
           ]}
         >
           <ThemedText type="caption" style={{ color: "rgba(255,255,255,0.7)" }}>
-            Answer
+            {t.flashcards.answer}
           </ThemedText>
-          <ThemedText type="h3" style={[styles.cardText, { color: "#FFFFFF" }]}>
+          <ThemedText type="h3" style={[styles.cardText, { color: "#FFFFFF" }, isRTL && styles.rtlText]}>
             {currentCard?.back}
           </ThemedText>
           <ThemedText type="small" style={{ color: "rgba(255,255,255,0.7)" }}>
-            Tap to flip back
+            {t.flashcards.tapToFlipBack}
           </ThemedText>
         </Animated.View>
       </Pressable>
 
-      <View style={styles.actions}>
+      <View style={[styles.actions, isRTL && styles.rowReverse]}>
         <Pressable
           style={({ pressed }) => [
             styles.actionButton,
@@ -264,7 +270,7 @@ export default function FlashcardsScreen() {
         >
           <Feather name="x" size={28} color={theme.error} />
           <ThemedText type="small" style={{ color: theme.error, marginTop: Spacing.xs }}>
-            Don't Know
+            {t.flashcards.dontKnow}
           </ThemedText>
         </Pressable>
 
@@ -277,7 +283,7 @@ export default function FlashcardsScreen() {
         >
           <Feather name="check" size={28} color={theme.accent} />
           <ThemedText type="small" style={{ color: theme.accent, marginTop: Spacing.xs }}>
-            Know It
+            {t.flashcards.knowIt}
           </ThemedText>
         </Pressable>
       </View>
@@ -328,6 +334,9 @@ const styles = StyleSheet.create({
     gap: Spacing["3xl"],
     paddingTop: Spacing.md,
   },
+  rowReverse: {
+    flexDirection: "row-reverse",
+  },
   actionButton: {
     width: 90,
     height: 90,
@@ -344,6 +353,9 @@ const styles = StyleSheet.create({
   emptyTitle: {
     marginTop: Spacing.lg,
     marginBottom: Spacing.sm,
+  },
+  rtlText: {
+    textAlign: "right",
   },
   completeState: {
     flex: 1,

@@ -9,6 +9,7 @@ import { Feather } from "@expo/vector-icons";
 import { ThemedText } from "@/components/ThemedText";
 import { Card } from "@/components/Card";
 import { useTheme } from "@/hooks/useTheme";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { Spacing, BorderRadius } from "@/constants/theme";
 import { getStudySessions, getQuizResults, getUserProfile } from "@/lib/storage";
 import { getAllCourses, getCourse } from "@/lib/mockData";
@@ -22,6 +23,7 @@ export default function StatisticsScreen() {
   const headerHeight = useHeaderHeight();
   const tabBarHeight = useBottomTabBarHeight();
   const { theme } = useTheme();
+  const { t, isRTL } = useLanguage();
 
   const [totalHours, setTotalHours] = useState(0);
   const [weeklyHours, setWeeklyHours] = useState<number[]>([0, 0, 0, 0, 0, 0, 0]);
@@ -78,7 +80,15 @@ export default function StatisticsScreen() {
     }, [])
   );
 
-  const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  const days = [
+    t.statistics.mon,
+    t.statistics.tue,
+    t.statistics.wed,
+    t.statistics.thu,
+    t.statistics.fri,
+    t.statistics.sat,
+    t.statistics.sun,
+  ];
   const maxHours = Math.max(...weeklyHours, 1);
 
   return (
@@ -91,26 +101,28 @@ export default function StatisticsScreen() {
       }}
       scrollIndicatorInsets={{ bottom: insets.bottom }}
     >
-      <View style={styles.statsGrid}>
+      <View style={[styles.statsGrid, isRTL && styles.rowReverse]}>
         <Card elevation={1} style={styles.statCard}>
           <Feather name="clock" size={28} color={theme.primary} />
           <ThemedText type="h1" style={styles.statValue}>{totalHours}</ThemedText>
-          <ThemedText type="small" style={{ color: theme.textSecondary }}>
-            Total Hours
+          <ThemedText type="small" style={[{ color: theme.textSecondary }, isRTL && styles.rtlText]}>
+            {t.statistics.totalHours}
           </ThemedText>
         </Card>
         <Card elevation={1} style={styles.statCard}>
           <Feather name="zap" size={28} color={theme.warning} />
           <ThemedText type="h1" style={styles.statValue}>{streak}</ThemedText>
-          <ThemedText type="small" style={{ color: theme.textSecondary }}>
-            Day Streak
+          <ThemedText type="small" style={[{ color: theme.textSecondary }, isRTL && styles.rtlText]}>
+            {t.statistics.dayStreak}
           </ThemedText>
         </Card>
       </View>
 
       <Card elevation={1} style={styles.chartCard}>
-        <ThemedText type="h4" style={styles.cardTitle}>Weekly Study Hours</ThemedText>
-        <View style={styles.chart}>
+        <ThemedText type="h4" style={[styles.cardTitle, isRTL && styles.rtlText]}>
+          {t.statistics.weeklyStudy}
+        </ThemedText>
+        <View style={[styles.chart, isRTL && styles.rowReverse]}>
           {weeklyHours.map((hours, index) => (
             <View key={index} style={styles.barContainer}>
               <View style={styles.barWrapper}>
@@ -135,55 +147,57 @@ export default function StatisticsScreen() {
         </View>
       </Card>
 
-      <View style={styles.statsGrid}>
+      <View style={[styles.statsGrid, isRTL && styles.rowReverse]}>
         <Card elevation={1} style={styles.statCard}>
           <Feather name="award" size={28} color={theme.accent} />
           <ThemedText type="h1" style={styles.statValue}>{quizAverage}%</ThemedText>
-          <ThemedText type="small" style={{ color: theme.textSecondary }}>
-            Quiz Average
+          <ThemedText type="small" style={[{ color: theme.textSecondary }, isRTL && styles.rtlText]}>
+            {t.statistics.quizAverage}
           </ThemedText>
         </Card>
         <Card elevation={1} style={styles.statCard}>
           <Feather name="check-circle" size={28} color={theme.secondary} />
           <ThemedText type="h1" style={styles.statValue}>{totalQuizzes}</ThemedText>
-          <ThemedText type="small" style={{ color: theme.textSecondary }}>
-            Quizzes Taken
+          <ThemedText type="small" style={[{ color: theme.textSecondary }, isRTL && styles.rtlText]}>
+            {t.statistics.quizzesTaken}
           </ThemedText>
         </Card>
       </View>
 
       {topCourse ? (
-        <Card elevation={1} style={styles.topCourseCard}>
-          <View style={[styles.topCourseIcon, { backgroundColor: theme.primary + "15" }]}>
+        <Card elevation={1} style={isRTL ? [styles.topCourseCard, styles.rowReverse] : styles.topCourseCard}>
+          <View style={[styles.topCourseIcon, { backgroundColor: theme.primary + "15" }, isRTL ? styles.iconRTL : {}]}>
             <Feather name="star" size={24} color={theme.primary} />
           </View>
           <View style={styles.topCourseInfo}>
-            <ThemedText type="caption" style={{ color: theme.textSecondary }}>
-              Most Studied
+            <ThemedText type="caption" style={[{ color: theme.textSecondary }, isRTL ? styles.rtlText : {}]}>
+              {t.statistics.mostStudied}
             </ThemedText>
-            <ThemedText type="h4">{topCourse}</ThemedText>
+            <ThemedText type="h4" style={isRTL ? styles.rtlText : undefined}>{topCourse}</ThemedText>
           </View>
         </Card>
       ) : null}
 
       <Card elevation={1} style={styles.tipsCard}>
-        <ThemedText type="h4" style={styles.cardTitle}>Study Tips</ThemedText>
-        <View style={styles.tip}>
+        <ThemedText type="h4" style={[styles.cardTitle, isRTL && styles.rtlText]}>
+          {t.statistics.studyTips}
+        </ThemedText>
+        <View style={[styles.tip, isRTL && styles.rowReverse]}>
           <Feather name="target" size={20} color={theme.accent} />
-          <ThemedText type="body" style={styles.tipText}>
-            Set a daily study goal of at least 2 hours
+          <ThemedText type="body" style={[styles.tipText, isRTL && styles.tipTextRTL]}>
+            {t.statistics.tip1}
           </ThemedText>
         </View>
-        <View style={styles.tip}>
+        <View style={[styles.tip, isRTL && styles.rowReverse]}>
           <Feather name="layers" size={20} color={theme.secondary} />
-          <ThemedText type="body" style={styles.tipText}>
-            Use flashcards for better memory retention
+          <ThemedText type="body" style={[styles.tipText, isRTL && styles.tipTextRTL]}>
+            {t.statistics.tip2}
           </ThemedText>
         </View>
-        <View style={styles.tip}>
+        <View style={[styles.tip, isRTL && styles.rowReverse]}>
           <Feather name="calendar" size={20} color={theme.primary} />
-          <ThemedText type="body" style={styles.tipText}>
-            Review material regularly before exams
+          <ThemedText type="body" style={[styles.tipText, isRTL && styles.tipTextRTL]}>
+            {t.statistics.tip3}
           </ThemedText>
         </View>
       </Card>
@@ -199,6 +213,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: Spacing.sm,
     marginBottom: Spacing.lg,
+  },
+  rowReverse: {
+    flexDirection: "row-reverse",
   },
   statCard: {
     flex: 1,
@@ -249,6 +266,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginRight: Spacing.md,
   },
+  iconRTL: {
+    marginRight: 0,
+    marginLeft: Spacing.md,
+  },
   topCourseInfo: {
     flex: 1,
   },
@@ -263,5 +284,13 @@ const styles = StyleSheet.create({
   tipText: {
     marginLeft: Spacing.md,
     flex: 1,
+  },
+  tipTextRTL: {
+    marginLeft: 0,
+    marginRight: Spacing.md,
+    textAlign: "right",
+  },
+  rtlText: {
+    textAlign: "right",
   },
 });
