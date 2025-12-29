@@ -49,15 +49,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const loadStoredAuth = async () => {
     try {
-      const [storedToken, storedUser] = await Promise.all([
-        AsyncStorage.getItem(TOKEN_KEY),
-        AsyncStorage.getItem(USER_KEY),
-      ]);
+      const storedToken = await AsyncStorage.getItem(TOKEN_KEY);
 
-      if (storedToken && storedUser) {
-        setToken(storedToken);
-        setUser(JSON.parse(storedUser));
-        verifyToken(storedToken);
+      if (storedToken) {
+        const isValid = await verifyToken(storedToken);
+        if (!isValid) {
+          await AsyncStorage.removeItem(TOKEN_KEY);
+          await AsyncStorage.removeItem(USER_KEY);
+        }
       }
     } catch (error) {
       console.error("Failed to load stored auth:", error);
@@ -66,7 +65,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const verifyToken = async (authToken: string) => {
+  const verifyToken = async (authToken: string): Promise<boolean> => {
     try {
       const response = await fetch(new URL("/api/auth/me", getApiUrl()).toString(), {
         headers: {
@@ -76,13 +75,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       if (response.ok) {
         const data = await response.json();
+        setToken(authToken);
         setUser(data.user);
         await AsyncStorage.setItem(USER_KEY, JSON.stringify(data.user));
+        return true;
       } else {
-        await logout();
+        setToken(null);
+        setUser(null);
+        return false;
       }
     } catch (error) {
       console.error("Token verification failed:", error);
+      setToken(null);
+      setUser(null);
+      return false;
     }
   };
 
