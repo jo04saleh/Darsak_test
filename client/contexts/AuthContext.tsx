@@ -51,13 +51,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const loadStoredAuth = async () => {
     try {
-      const storedToken = await AsyncStorage.getItem(TOKEN_KEY);
+      const [storedToken, storedUser] = await Promise.all([
+        AsyncStorage.getItem(TOKEN_KEY),
+        AsyncStorage.getItem(USER_KEY),
+      ]);
 
-      if (storedToken) {
-        const isValid = await verifyToken(storedToken);
-        if (!isValid) {
-          await AsyncStorage.removeItem(TOKEN_KEY);
-          await AsyncStorage.removeItem(USER_KEY);
+      if (storedToken && storedUser) {
+        // Load user from storage without verifying with server (for offline mode)
+        try {
+          const userData = JSON.parse(storedUser);
+          setToken(storedToken);
+          setUser(userData);
+          
+          // Try to verify in background (non-blocking)
+          verifyToken(storedToken).catch(() => {
+            // If verification fails, keep using stored data for offline mode
+            console.log("Backend not available, using stored auth data");
+          });
+        } catch (parseError) {
+          // Invalid stored data, clear it
+          await Promise.all([
+            AsyncStorage.removeItem(TOKEN_KEY),
+            AsyncStorage.removeItem(USER_KEY),
+          ]);
         }
       }
     } catch (error) {
@@ -82,14 +98,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         await AsyncStorage.setItem(USER_KEY, JSON.stringify(data.user));
         return true;
       } else {
-        setToken(null);
-        setUser(null);
+        // Don't clear token/user on error - allow offline mode
         return false;
       }
     } catch (error) {
-      console.error("Token verification failed:", error);
-      setToken(null);
-      setUser(null);
+      // Network error - backend not available, allow offline mode
+      console.warn("Token verification failed (backend may be offline):", error);
       return false;
     }
   };

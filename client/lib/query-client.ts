@@ -8,16 +8,24 @@ export function getApiUrl(): string {
   let host = process.env.EXPO_PUBLIC_DOMAIN;
 
   if (!host) {
-    throw new Error("EXPO_PUBLIC_DOMAIN is not set");
+    // Fallback for development without backend
+    host = "localhost:5000";
   }
 
-  let url = new URL(`https://${host}`);
+  // Use http for localhost, https for others
+  const protocol = host.startsWith("localhost") || host.startsWith("127.0.0.1") ? "http" : "https";
+  let url = new URL(`${protocol}://${host}`);
 
   return url.href;
 }
 
 async function throwIfResNotOk(res: Response) {
   if (!res.ok) {
+    // Don't throw for network errors when backend is not available
+    if (res.status === 0 || res.status >= 500) {
+      console.warn(`API request failed: ${res.status} ${res.statusText}`);
+      throw new Error("Backend server is not available");
+    }
     const text = (await res.text()) || res.statusText;
     throw new Error(`${res.status}: ${text}`);
   }
@@ -71,9 +79,12 @@ export const queryClient = new QueryClient({
       refetchOnWindowFocus: false,
       staleTime: Infinity,
       retry: false,
+      // Don't throw errors for failed queries - let components handle them
+      throwOnError: false,
     },
     mutations: {
       retry: false,
+      throwOnError: false,
     },
   },
 });
